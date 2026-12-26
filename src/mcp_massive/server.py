@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlparse, parse_qs
 
 import certifi
 import httpx
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.utilities.func_metadata import ArgModelBase
 from pydantic import Field
@@ -52,6 +53,12 @@ mass_mcp = FastMCP(
         'detail="more" or detail="verbose" to see parameter docs), then '
         "call_api to fetch the data. Use store_as + query_data for multi-step analysis. "
         "Covers: equities, options, ETFs, indices, FX, crypto — real-time and historical."
+    ),
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=[
+            "mcp-massive-g0b4.onrender.com",
+        ],
     ),
 )
 
