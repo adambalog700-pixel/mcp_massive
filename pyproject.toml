@@ -11,7 +11,8 @@ dependencies = [
     "numpy>=2.4.4",
     "python-dotenv>=1.2.2",
     "pydantic>=2.12.5",
-    "sqlglot>=30.4.0"
+    "sqlglot>=30.4.0",
+    "uvicorn>=0.44.0",
 ]
 [[project.authors]]
 name = "Massive"

@@ -1,5 +1,7 @@
 import atexit
 import json
+import hmac
+import os
 import logging
 import re
 import ssl
@@ -315,13 +317,7 @@ async def call_api(
             max_length=20,
         ),
     ] = None,
-    api_key: Annotated[
-        Optional[str],
-        Field(
-            description="API key for this request. Overrides the server's default key.",
-            default=None,
-        ),
-    ] = None,
+ 
 ) -> str:
     """Fetch data from a Massive.com REST API endpoint. Use a path from search_endpoints results. Set store_as to save results as an in-memory table for SQL querying with query_data. Paginated responses include a next-page hint with the exact path and params for the follow-up request. The apply parameter runs built-in functions on results — string input values refer to table columns, numeric values are literals. Use search_endpoints with scope="functions" to discover available functions."""
     idx = await _get_index()
@@ -351,7 +347,7 @@ async def call_api(
                 return f"Error [INVALID_REQUEST]: Invalid query parameter key: {key}"
 
     # Build request
-    effective_key = api_key if api_key else _get_api_key()
+    effective_key = _get_api_key()    
     if not effective_key:
         return "Error [AUTH]: MASSIVE_API_KEY is not set."
 
@@ -527,13 +523,62 @@ async def query_data(
     except Exception as e:
         return f"Error: {e}"
 
+class BearerTokenMiddleware:
+    """Require a valid bearer token for every HTTP request."""
 
+    def __init__(self, app, token: str):
+        if not token:
+            raise RuntimeError("MCP_AUTH_TOKEN environment variable is required.")
+        self.app = app
+        self.token = token
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = dict(scope.get("headers", []))
+        auth = headers.get(b"authorization", b"").decode("latin-1")
+        scheme, separator, supplied_token = auth.partition(" ")
+
+        if (
+            scheme.lower() != "bearer"
+            or not separator
+            or not hmac.compare_digest(supplied_token, self.token)
+        ):
+            body = b'{"error":"Unauthorized"}'
+            await send({
+                "type": "http.response.start",
+                "status": 401,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode()),
+                    (b"www-authenticate", b"Bearer"),
+                ],
+            })
+            await send({
+                "type": "http.response.body",
+                "body": body,
+            })
+            return
+
+        await self.app(scope, receive, send)
 def run(transport: Literal["stdio", "sse", "streamable-http"] = "stdio") -> None:
-    """Run the Massive MCP server.
+    """Run the Massive MCP server."""
 
-    The endpoint index is built lazily on the first tool call (via
-    ``_get_index()``) so the MCP protocol can start responding to
-    ``initialize`` immediately without waiting for all doc pages to be
-    fetched.
-    """
-    mass_mcp.run(transport)
+    if transport == "streamable-http":
+        import uvicorn
+
+        auth_token = os.environ.get("MCP_AUTH_TOKEN", "")
+        app = mass_mcp.streamable_http_app()
+        protected_app = BearerTokenMiddleware(app, auth_token)
+
+        port = int(os.environ.get("PORT", "8000"))
+
+        uvicorn.run(
+            protected_app,
+            host="0.0.0.0",
+            port=port,
+        )
+    else:
+        mass_mcp.run(transport)
