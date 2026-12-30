@@ -8,14 +8,15 @@ This is a separate, non-deployed foundation for the options-only autonomous trad
 - A deterministic, fail-closed risk gate for long call/put opening proposals.
 - Quote and account-snapshot freshness checks, spread/open-interest/DTE filters, buying-power check, trade sizing, aggregate open risk, daily loss and trade-count limits.
 - Authenticated, read-only adapter for the existing Massive MCP service. It calls only search_endpoints, call_api, and query_data; it uses MASSIVE_MCP_AUTH_TOKEN and does not need the Massive API key itself.
-- Documented market-data source matrix covering Databento OPRA option quotes, Databento US equity underlying quotes, Massive EOD/reference data, and Robinhood broker/account state.
+- Documented market-data source matrix covering Alpaca Basic indicative options/IEX equities for development, Databento OPRA/EQUS for future licensed data, Massive EOD/reference data, and Robinhood broker/account state.
+- Alpaca Basic read-only integration specification with explicit feed-quality labels and live-execution rejection.
 - SQLite journal with idempotency-key protection. The journal records BLOCKED or READY_FOR_PAPER_REVIEW decisions.
 - Settings default to execution disabled. EXECUTION_MODE=live is rejected.
 - Unit tests for the risk gate, idempotency, persistence, and disabled execution defaults.
 
 ## Data-source architecture
 
-See [DATA_SOURCE_MATRIX.md](DATA_SOURCE_MATRIX.md) for the current source of truth for every required input. Databento is a planned market-data provider for equity options and their underlying stocks/ETFs; its OPRA.PILLAR and EQUS.SIP access is not yet verified for this account. The existing NQ futures dataset GLBX.MDP3 is separate and does not prove equity-options entitlement.
+See [DATA_SOURCE_MATRIX.md](DATA_SOURCE_MATRIX.md) for the current source of truth for every required input and [ALPACA_INTEGRATION_SPEC.md](ALPACA_INTEGRATION_SPEC.md) for the free Alpaca Basic implementation plan. Alpaca Basic is the first development feed: its options indicative quotes are modified/non-consolidated, and its stock coverage is IEX only. Those feeds cannot authorize live order execution. Databento OPRA.PILLAR and EQUS.SIP remain future candidates pending entitlement and licensing verification. The existing NQ futures dataset GLBX.MDP3 is separate and does not prove equity-options entitlement.
 
 ## Data access blocker
 
@@ -45,8 +46,8 @@ Risk limits are supplied explicitly to RiskPolicy; no strategy or policy default
 ## Next integration milestones
 
 1. Set the orchestrator service's MASSIVE_MCP_AUTH_TOKEN to the existing Render service's MCP_AUTH_TOKEN using Render secret configuration; never copy the value into GitHub or Obsidian.
-2. Confirm Massive Stocks/Options entitlements and Databento access to OPRA.PILLAR and EQUS.SIP; follow [DATA_SOURCE_MATRIX.md](DATA_SOURCE_MATRIX.md) for the small-scope verification sequence.
-3. Add normalized response models and a read-only data-quality layer on top of the Massive adapter.
+2. Open an Alpaca paper-trading account and verify the Basic options indicative feed with a tiny read-only API request; follow [ALPACA_INTEGRATION_SPEC.md](ALPACA_INTEGRATION_SPEC.md).
+3. Add the read-only Alpaca Basic adapter and data-quality labels; reject indicative/IEX-only data for live execution.
 4. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
 5. Add durable Postgres persistence and explicit broker account/position reconciliation.
 6. Implement a single Robinhood adapter only after current account permissions and order semantics are verified. Keep approval/paper gates in place.
