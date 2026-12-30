@@ -7,10 +7,15 @@ This is a separate, non-deployed foundation for the options-only autonomous trad
 - Strict data contracts for option contracts, proposals, account snapshots, and explicit risk policies.
 - A deterministic, fail-closed risk gate for long call/put opening proposals.
 - Quote and account-snapshot freshness checks, spread/open-interest/DTE filters, buying-power check, trade sizing, aggregate open risk, daily loss and trade-count limits.
-- Authenticated, read-only adapter for the existing Massive MCP service. It calls only search_endpoints, call_api, and query_data; it uses MASSIVE_MCP_AUTH_TOKEN and does not need the Massive API key itself.
+- Authenticated, read-only adapter for the existing Massive MCP service.
+- Documented market-data source matrix covering Databento OPRA option quotes, Databento US equity underlying quotes, Massive EOD/reference data, and Robinhood broker/account state. It calls only search_endpoints, call_api, and query_data; it uses MASSIVE_MCP_AUTH_TOKEN and does not need the Massive API key itself.
 - SQLite journal with idempotency-key protection. The journal records BLOCKED or READY_FOR_PAPER_REVIEW decisions.
 - Settings default to execution disabled. EXECUTION_MODE=live is rejected.
 - Unit tests for the risk gate, idempotency, persistence, and disabled execution defaults.
+
+## Data-source architecture
+
+See [DATA_SOURCE_MATRIX.md](DATA_SOURCE_MATRIX.md) for the current source of truth for every required input. Databento is a planned market-data provider for equity options and their underlying stocks/ETFs; its OPRA.PILLAR and EQUS.SIP access is not yet verified for this account. The existing NQ futures dataset GLBX.MDP3 is separate and does not prove equity-options entitlement.
 
 ## Data access blocker
 
@@ -40,7 +45,7 @@ Risk limits are supplied explicitly to RiskPolicy; no strategy or policy default
 ## Next integration milestones
 
 1. Set the orchestrator service's MASSIVE_MCP_AUTH_TOKEN to the existing Render service's MCP_AUTH_TOKEN using Render secret configuration; never copy the value into GitHub or Obsidian.
-2. Confirm Massive Options and Stocks product entitlements and test the necessary data feeds.
+2. Confirm Massive Stocks/Options entitlements and Databento access to OPRA.PILLAR and EQUS.SIP; follow [DATA_SOURCE_MATRIX.md](DATA_SOURCE_MATRIX.md) for the small-scope verification sequence.
 3. Add normalized response models and a read-only data-quality layer on top of the Massive adapter.
 4. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
 5. Add durable Postgres persistence and explicit broker account/position reconciliation.
