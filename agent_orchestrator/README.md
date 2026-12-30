@@ -6,7 +6,7 @@ This is a separate, non-deployed foundation for the options-only autonomous trad
 
 - Strict data contracts for option contracts, proposals, account snapshots, and explicit risk policies.
 - A deterministic, fail-closed risk gate for long call/put opening proposals.
-- Quote and account-snapshot freshness checks, spread/open-interest/DTE filters, buying-power check, trade sizing, aggregate open risk, daily loss and trade-count limits.
+- Quote and account-snapshot freshness checks, quote-quality and consolidated-NBBO provenance checks, dated open-interest freshness, spread/DTE filters, buying-power check, trade sizing, aggregate open risk, daily loss and trade-count limits.
 - Authenticated, read-only adapter for the existing Massive MCP service. It calls only search_endpoints, call_api, and query_data; it uses MASSIVE_MCP_AUTH_TOKEN and does not need the Massive API key itself.
 - Documented market-data source matrix covering Alpaca Basic indicative options/IEX equities for development, Databento OPRA/EQUS for future licensed data, Massive EOD/reference data, and Robinhood broker/account state.
 - Alpaca Basic read-only integration specification with explicit feed-quality labels and live-execution rejection.
