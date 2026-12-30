@@ -49,3 +49,48 @@ def test_stale_portfolio_is_blocked(proposal, portfolio, policy):
     changed = replace(portfolio, observed_at=portfolio.observed_at - timedelta(minutes=5))
     decision = evaluate_proposal(proposal, changed, policy)
     assert "portfolio snapshot is stale" in decision.reasons
+
+
+def test_non_consolidated_quote_is_blocked(proposal, portfolio, policy):
+    contract = replace(proposal.contract, is_consolidated_nbbo=False, feed="indicative")
+    decision = evaluate_proposal(replace(proposal, contract=contract), portfolio, policy)
+    assert "option quote is not consolidated OPRA NBBO" in decision.reasons
+
+
+def test_quote_quality_failure_is_blocked(proposal, portfolio, policy):
+    contract = replace(proposal.contract, quote_quality_passed=False)
+    decision = evaluate_proposal(replace(proposal, contract=contract), portfolio, policy)
+    assert "option quote failed market-data quality checks" in decision.reasons
+
+
+def test_missing_open_interest_value_and_date_are_blocked(proposal, portfolio, policy):
+    contract = replace(
+        proposal.contract,
+        open_interest=None,
+        open_interest_date=None,
+    )
+    decision = evaluate_proposal(replace(proposal, contract=contract), portfolio, policy)
+    assert "open interest is missing" in decision.reasons
+    assert "open-interest reference date is missing" in decision.reasons
+
+
+def test_stale_open_interest_is_blocked(proposal, portfolio, policy):
+    from datetime import timedelta
+
+    contract = replace(
+        proposal.contract,
+        open_interest_date=proposal.created_at.date() - timedelta(days=6),
+    )
+    decision = evaluate_proposal(replace(proposal, contract=contract), portfolio, policy)
+    assert "open-interest data is stale" in decision.reasons
+
+
+def test_future_open_interest_date_is_blocked(proposal, portfolio, policy):
+    from datetime import timedelta
+
+    contract = replace(
+        proposal.contract,
+        open_interest_date=proposal.created_at.date() + timedelta(days=1),
+    )
+    decision = evaluate_proposal(replace(proposal, contract=contract), portfolio, policy)
+    assert "open-interest reference date is in the future" in decision.reasons
