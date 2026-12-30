@@ -85,6 +85,8 @@ class AlpacaOptionContract:
     expiration_date: date
     strike_price: Decimal
     tradable: bool
+    open_interest: int | None = None
+    open_interest_date: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -305,6 +307,22 @@ class AlpacaIndicativeOptionsClient:
                 continue
             if not strike_price_gte <= strike <= strike_price_lte:
                 continue
+            open_interest = _optional_int(
+                raw.get("open_interest"), "open interest"
+            )
+            raw_open_interest_date = raw.get("open_interest_date")
+            if raw_open_interest_date is None or str(raw_open_interest_date).strip() == "":
+                open_interest_date = None
+            else:
+                try:
+                    open_interest_date = date.fromisoformat(
+                        str(raw_open_interest_date)
+                    )
+                except ValueError as exc:
+                    raise AlpacaMarketDataError(
+                        "Alpaca returned an invalid open-interest date"
+                    ) from exc
+
             contracts.append(
                 AlpacaOptionContract(
                     symbol=symbol,
@@ -312,6 +330,8 @@ class AlpacaIndicativeOptionsClient:
                     expiration_date=exp_date,
                     strike_price=strike,
                     tradable=True,
+                    open_interest=open_interest,
+                    open_interest_date=open_interest_date,
                 )
             )
         return tuple(contracts)

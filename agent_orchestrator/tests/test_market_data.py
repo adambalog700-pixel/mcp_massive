@@ -29,6 +29,8 @@ def make_snapshot(
             expiration_date=date(2027, 1, 29),
             strike_price=Decimal("729"),
             tradable=True,
+            open_interest=725,
+            open_interest_date=date(2026, 12, 29),
         )
         for symbol in symbols
     )
@@ -70,8 +72,10 @@ def test_valid_indicative_quote_normalizes_but_is_not_execution_eligible():
     assert quote.feed == "indicative"
     assert quote.midpoint == Decimal("1.25")
     assert quote.spread_fraction == Decimal("0.08")
-    assert quote.open_interest is None
-    assert quote.is_consolidated_nbbo is False
+    assert quote.open_interest == 725
+    assert quote.open_interest_date == date(2026, 12, 29)
+    assert result.open_interest_complete is True
+    assert result.is_consolidated_nbbo is False
     assert quote.execution_eligible is False
     assert result.execution_eligible is False
 
@@ -203,3 +207,53 @@ def test_missing_snapshot_batch_is_not_execution_eligible():
     result = normalize_alpaca_snapshot(make_snapshot(now), now=now)
 
     assert result.execution_eligible is False
+
+
+
+def test_contracts_without_open_interest_are_not_complete_liquidity_metadata():
+    from dataclasses import replace
+
+    now = datetime(2026, 12, 30, 19, 0, tzinfo=timezone.utc)
+    snapshot = make_snapshot(now)
+    missing_metadata_contract = replace(
+        snapshot.contracts[0], open_interest=None, open_interest_date=None
+    )
+    snapshot = AlpacaOptionChainSnapshot(
+        underlying=snapshot.underlying,
+        feed=snapshot.feed,
+        observed_at=snapshot.observed_at,
+        quotes=snapshot.quotes,
+        request_id=snapshot.request_id,
+        contracts=(missing_metadata_contract,),
+    )
+    result = normalize_alpaca_snapshot(snapshot, now=now)
+
+    assert result.quality_passed is True
+    assert result.open_interest_complete is False
+    assert result.open_interest_coverage_count == 0
+
+
+def test_zero_displayed_size_fails_quote_quality_check():
+    now = datetime(2026, 12, 30, 19, 0, tzinfo=timezone.utc)
+    snapshot = make_snapshot(now)
+    quote = snapshot.quotes[0]
+    zero_size_quote = AlpacaIndicativeOptionQuote(
+        contract_symbol=quote.contract_symbol,
+        bid=quote.bid,
+        ask=quote.ask,
+        bid_size=0,
+        ask_size=quote.ask_size,
+        quote_timestamp=quote.quote_timestamp,
+    )
+    snapshot = AlpacaOptionChainSnapshot(
+        underlying=snapshot.underlying,
+        feed=snapshot.feed,
+        observed_at=snapshot.observed_at,
+        quotes=(zero_size_quote,),
+        request_id=snapshot.request_id,
+        contracts=snapshot.contracts,
+    )
+    result = normalize_alpaca_snapshot(snapshot, now=now)
+
+    assert "bid_size_below_quality_minimum" in result.quotes[0].quality_issues
+    assert result.quality_passed is False

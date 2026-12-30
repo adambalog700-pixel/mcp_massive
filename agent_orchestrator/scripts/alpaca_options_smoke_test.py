@@ -71,6 +71,8 @@ async def main() -> int:
         f"{normalized.quote_quality_passed_count}/{len(normalized.quotes)}"
     )
     print(f"Batch quality passed: {normalized.quality_passed}")
+    print(f"Open-interest metadata coverage: {normalized.open_interest_coverage_count}/{len(normalized.quotes)}")
+    print(f"Open-interest metadata complete: {normalized.open_interest_complete}")
     print(f"Missing snapshots: {normalized.missing_snapshot_symbols}")
     print(f"Unmatched snapshots: {normalized.unmatched_snapshot_symbols}")
     print(f"Observed at (UTC): {result.observed_at.isoformat()}")
@@ -95,7 +97,8 @@ async def main() -> int:
             f"| expiration={quote.expiration_date} | DTE={dte} "
             f"| bid={quote.bid} x {quote.bid_size} "
             f"| ask={quote.ask} x {quote.ask_size} "
-            f"| spread={spread} | quality={quality} "
+            f"| spread={spread} | OI={quote.open_interest} "
+            f"| OI_date={quote.open_interest_date} | quality={quality} "
             f"| issues={issues} | quote_time={quote.quote_timestamp}"
         )
 

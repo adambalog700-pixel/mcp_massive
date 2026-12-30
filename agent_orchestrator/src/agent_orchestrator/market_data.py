@@ -8,9 +8,8 @@ audit why a quote should not be used.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Iterable
 
 from .alpaca import AlpacaOptionChainSnapshot
 
@@ -21,6 +20,7 @@ class MarketDataQualityPolicy:
 
     max_quote_age_seconds: int = 30
     max_future_skew_seconds: int = 5
+    min_displayed_size: int = 1
     max_spread_fraction: Decimal = Decimal("0.15")
 
     def __post_init__(self) -> None:
@@ -28,6 +28,8 @@ class MarketDataQualityPolicy:
             raise ValueError("max_quote_age_seconds cannot be negative")
         if self.max_future_skew_seconds < 0:
             raise ValueError("max_future_skew_seconds cannot be negative")
+        if self.min_displayed_size < 0:
+            raise ValueError("min_displayed_size cannot be negative")
         if (
             not self.max_spread_fraction.is_finite()
             or self.max_spread_fraction <= 0
@@ -43,7 +45,7 @@ class NormalizedOptionQuote:
     underlying: str
     symbol: str
     option_type: str
-    expiration_date: object
+    expiration_date: date
     strike: Decimal
     bid: Decimal | None
     ask: Decimal | None
@@ -57,6 +59,7 @@ class NormalizedOptionQuote:
     execution_eligible: bool
     quality_issues: tuple[str, ...]
     open_interest: int | None = None
+    open_interest_date: date | None = None
 
     @property
     def midpoint(self) -> Decimal | None:
@@ -102,8 +105,20 @@ class NormalizedMarketDataBatch:
         )
 
     @property
+    def open_interest_coverage_count(self) -> int:
+        return sum(
+            quote.open_interest is not None and quote.open_interest_date is not None
+            for quote in self.quotes
+        )
+
+    @property
+    def open_interest_complete(self) -> bool:
+        return bool(self.quotes) and self.open_interest_coverage_count == len(self.quotes)
+
+    @property
     def execution_eligible(self) -> bool:
         """Require both quality and consolidated NBBO provenance."""
+
         return (
             self.quality_passed
             and all(
@@ -132,6 +147,8 @@ def _quality_issues(
     timestamp: datetime | None,
     timestamp_issue: str | None,
     now: datetime,
+    bid_size: int | None,
+    ask_size: int | None,
     policy: MarketDataQualityPolicy,
 ) -> tuple[str, ...]:
     issues: list[str] = []
@@ -147,6 +164,11 @@ def _quality_issues(
             spread_fraction = (ask - bid) / midpoint
             if spread_fraction > policy.max_spread_fraction:
                 issues.append("bid_ask_spread_exceeds_quality_limit")
+
+    if bid_size is None or bid_size < policy.min_displayed_size:
+        issues.append("bid_size_below_quality_minimum")
+    if ask_size is None or ask_size < policy.min_displayed_size:
+        issues.append("ask_size_below_quality_minimum")
 
     if timestamp_issue:
         issues.append(timestamp_issue)
@@ -207,6 +229,8 @@ def normalize_alpaca_snapshot(
             timestamp=quote_timestamp,
             timestamp_issue=timestamp_issue,
             now=current,
+            bid_size=quote.bid_size,
+            ask_size=quote.ask_size,
             policy=quality_policy,
         )
         quality_passed = not issues
@@ -235,9 +259,8 @@ def normalize_alpaca_snapshot(
                 quote_quality_passed=quality_passed,
                 execution_eligible=execution_eligible,
                 quality_issues=issues,
-                # Alpaca's contract metadata in this adapter does not currently
-                # supply open interest. Keep it explicitly unknown; do not infer it.
-                open_interest=None,
+                open_interest=contract.open_interest,
+                open_interest_date=contract.open_interest_date,
             )
         )
 

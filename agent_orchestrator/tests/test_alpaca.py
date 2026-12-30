@@ -126,6 +126,8 @@ def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_e
                             "expiration_date": "2027-01-15",
                             "status": "active",
                             "tradable": True,
+                            "open_interest": "1200",
+                            "open_interest_date": "2026-12-29",
                         },
                         {
                             "symbol": "SPY270115P00700000",
@@ -218,6 +220,8 @@ def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_e
     assert result.execution_eligible is False
     assert {item.option_type for item in result.contracts} == {"call", "put"}
     assert all(item.expiration_date == date(2027, 1, 22) for item in result.contracts)
+    assert all(item.open_interest == 1200 for item in result.contracts)
+    assert all(item.open_interest_date == date(2026, 12, 29) for item in result.contracts)
     assert len(result.quotes) == 2
     assert result.request_id == "bounded-options-test"
 

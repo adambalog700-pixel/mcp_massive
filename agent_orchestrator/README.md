@@ -10,6 +10,7 @@ This is a separate, non-deployed foundation for the options-only autonomous trad
 - Authenticated, read-only adapter for the existing Massive MCP service. It calls only search_endpoints, call_api, and query_data; it uses MASSIVE_MCP_AUTH_TOKEN and does not need the Massive API key itself.
 - Documented market-data source matrix covering Alpaca Basic indicative options/IEX equities for development, Databento OPRA/EQUS for future licensed data, Massive EOD/reference data, and Robinhood broker/account state.
 - Alpaca Basic read-only integration specification with explicit feed-quality labels and live-execution rejection.
+- Normalized options quote records with provider provenance, timestamp/price/spread/displayed-size checks, missing-snapshot reporting, and Alpaca contract open-interest metadata plus its reference date.
 - SQLite journal with idempotency-key protection. The journal records BLOCKED or READY_FOR_PAPER_REVIEW decisions.
 - Settings default to execution disabled. EXECUTION_MODE=live is rejected.
 - Unit tests for the risk gate, idempotency, persistence, disabled execution defaults, and read-only Alpaca data adapter.
@@ -41,7 +42,7 @@ Run the read-only smoke test:
 
     python scripts/alpaca_options_smoke_test.py
 
-The test reads an IEX SPY reference quote, discovers active SPY contracts through a read-only paper-API GET, then fetches at most six exact-symbol indicative option snapshots. It never calls an order endpoint or submits an order. This feed is not consolidated OPRA NBBO and cannot authorize live trading.
+The test reads an IEX SPY reference quote, discovers active SPY contracts and their available open-interest metadata through a read-only paper-API GET, fetches at most six exact-symbol indicative option snapshots, and runs quote-quality normalization. It reports quote age, price/spread/displayed-size issues, missing snapshots, and open-interest coverage/date. Open interest is dated contract metadata, not an intraday quote. The test never calls an order endpoint or submits an order. The indicative feed is not consolidated OPRA NBBO and cannot authorize live trading.
 
 Run automated tests:
 
@@ -62,6 +63,7 @@ Risk limits are supplied explicitly to RiskPolicy; no strategy or policy default
 1. Set the orchestrator service's MASSIVE_MCP_AUTH_TOKEN to the existing Render service's MCP_AUTH_TOKEN using Render secret configuration; never copy the value into GitHub or Obsidian.
 2. Run the read-only Alpaca Basic indicative-options smoke test locally using the paper-account API keys; follow [ALPACA_INTEGRATION_SPEC.md](ALPACA_INTEGRATION_SPEC.md).
 3. Add the read-only Alpaca Basic adapter and data-quality labels; reject indicative/IEX-only data for live execution.
+4. Validate open-interest coverage and reference-date freshness from contract metadata before wiring the data into strategy liquidity filters.
 4. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
 5. Add durable Postgres persistence and explicit broker account/position reconciliation.
 6. Implement a single Robinhood adapter only after current account permissions and order semantics are verified. Keep approval/paper gates in place.
