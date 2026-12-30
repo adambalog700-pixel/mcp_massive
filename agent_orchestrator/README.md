@@ -60,7 +60,7 @@ Risk limits are supplied explicitly to RiskPolicy; no strategy or policy default
 ## Next integration milestones
 
 1. Set the orchestrator service's MASSIVE_MCP_AUTH_TOKEN to the existing Render service's MCP_AUTH_TOKEN using Render secret configuration; never copy the value into GitHub or Obsidian.
-2. Open an Alpaca paper-trading account and verify the Basic options indicative feed with a tiny read-only API request; follow [ALPACA_INTEGRATION_SPEC.md](ALPACA_INTEGRATION_SPEC.md).
+2. Run the read-only Alpaca Basic indicative-options smoke test locally using the paper-account API keys; follow [ALPACA_INTEGRATION_SPEC.md](ALPACA_INTEGRATION_SPEC.md).
 3. Add the read-only Alpaca Basic adapter and data-quality labels; reject indicative/IEX-only data for live execution.
 4. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
 5. Add durable Postgres persistence and explicit broker account/position reconciliation.
