@@ -12,6 +12,8 @@ from .models import (
 from .risk import evaluate_proposal
 from .storage import OrderIntentRepository
 from .massive import MassiveMCPAdapter, MassiveMCPSettings
+from .research import EvidenceType, ResearchEvidence
+from .storage import DuplicateEvidence, EvidenceConflict
 
 __all__ = [
     "ContractType",
@@ -25,4 +27,8 @@ __all__ = [
     "OrderIntentRepository",
     "MassiveMCPAdapter",
     "MassiveMCPSettings",
+    "EvidenceType",
+    "ResearchEvidence",
+    "DuplicateEvidence",
+    "EvidenceConflict",
 ]

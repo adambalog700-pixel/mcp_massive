@@ -7,6 +7,7 @@ This is a personal Autonomous AI Options Trading System, independent of NQ Trade
 - Use read-only market data and local/paper testing.
 - Keep execution disabled by default; `READY_FOR_PAPER_REVIEW` is not broker authorization.
 - Research agents and MCP integrations may propose and explain only; the orchestrator risk gate is the sole approval authority.
+- Research evidence is immutable, provenance-preserving input to future analysis; it cannot authorize execution. Preserve evidence type, uncertainty, contradiction links, and freshness metadata.
 - Review `git diff`, `git diff --check`, and `git status` before handoff.
 - Run the orchestrator suite from `agent_orchestrator/` using its existing `.venv`.
 - Update `PROJECT_STATE.md` and `HANDOFF.md` after every major task.

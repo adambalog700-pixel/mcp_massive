@@ -20,9 +20,10 @@ Options strategy analysis → deterministic risk gate
 
 - Immutable domain contracts define option contracts, proposals, portfolio snapshots, policies, and decisions.
 - The risk engine is deterministic, fail-closed, and has no broker calls. It checks identity, freshness, DTE, quote quality/provenance, open interest, spread, max loss, buying power, trade count, per-trade risk, aggregate risk, and daily loss.
+- `research.py` defines immutable evidence records with explicit fact/observation/interpretation/projection types, provenance, uncertainty, freshness TTL, contradiction/support links, agent version, and downstream relationship links.
 - Alpaca is GET-only development data: IEX underlying references and indicative options are explicitly non-consolidated and execution-ineligible.
 - Massive MCP is limited to `search_endpoints`, `call_api`, and `query_data`.
-- SQLite stores idempotent `BLOCKED` and `READY_FOR_PAPER_REVIEW` decisions.
+- SQLite stores idempotent `BLOCKED` and `READY_FOR_PAPER_REVIEW` decisions plus append-only evidence records with content-hash duplicate detection and deterministic filters.
 - Execution is disabled by default; Robinhood execution is not implemented.
 
 ## Future boundaries

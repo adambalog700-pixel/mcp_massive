@@ -12,7 +12,8 @@ This is a separate, non-deployed foundation for the options-only autonomous trad
 - Alpaca Basic read-only integration specification with explicit feed-quality labels and live-execution rejection.
 - Normalized options quote records with provider provenance, timestamp/price/spread/displayed-size checks, missing-snapshot reporting, and Alpaca contract open-interest metadata plus its reference date.
 - Separate research-stage liquidity screen that checks quote quality, minimum open interest, and open-interest reference-date age; the screen is not an execution authorization.
-- SQLite journal with idempotency-key protection. The journal records BLOCKED or READY_FOR_PAPER_REVIEW decisions.
+- Typed research evidence records distinguish historical facts, current market observations, agent interpretations, and hypothetical projections while retaining provenance, uncertainty, contradiction links, freshness TTLs, agent versions, and proposal/decision/trade links.
+- SQLite journal with idempotency-key protection. The journal records BLOCKED or READY_FOR_PAPER_REVIEW decisions and append-only research evidence with deterministic retrieval and duplicate detection.
 - Settings default to execution disabled. EXECUTION_MODE=live is rejected.
 - Unit tests for the risk gate, idempotency, persistence, disabled execution defaults, and read-only Alpaca data adapter.
 
@@ -26,9 +27,11 @@ Render's current logs show HTTP 403 responses for an Options snapshot and two SP
 
 ## Deliberate non-capabilities
 
-This version does not connect to Robinhood, submit/cancel/replace orders, generate strategy signals, ingest broker positions, make LLM decisions, or write to Obsidian. There is no live broker adapter. READY_FOR_PAPER_REVIEW is not a broker authorization and must never be interpreted as permission to place an order.
+This version does not connect to Robinhood, submit/cancel/replace orders, generate strategy signals, ingest broker positions, make LLM decisions, or write to Obsidian. There is no live broker adapter. Research evidence is an input to future analysis, not a decision authority. READY_FOR_PAPER_REVIEW is not a broker authorization and must never be interpreted as permission to place an order.
 
 ## Local setup
+
+The orchestrator supports Python `>=3.12,<3.15`. On Windows, Python 3.15.3 currently hangs while creating the asyncio event loop in this environment, before HTTPX or its `MockTransport` can run. Use an installed Python 3.12–3.14 interpreter for the full test suite; do not replace the existing environment blindly.
 
 Run the commands from the `agent_orchestrator` directory in PowerShell:
 
@@ -65,10 +68,10 @@ Risk limits are supplied explicitly to RiskPolicy; no strategy or policy default
 2. Run the read-only Alpaca Basic indicative-options smoke test locally using the paper-account API keys; follow [ALPACA_INTEGRATION_SPEC.md](ALPACA_INTEGRATION_SPEC.md).
 3. Add and verify the read-only Alpaca Basic adapter and normalized quote-quality labels; reject indicative/IEX-only data for live execution.
 4. Validate the research liquidity thresholds and OI-date freshness policy against the strategies and instruments the system will use.
-5. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
+5. Add specialized market/strategy analysis as a separate evidence- and proposal-producing layer; no model may bypass evaluate_proposal.
 6. Add durable Postgres persistence and explicit broker account/position reconciliation.
 7. Implement a single Robinhood adapter only after current account permissions and order semantics are verified. Keep approval/paper gates in place.
-8. Add event-driven Obsidian ingestion and operational monitoring.
+8. Add event-driven Obsidian ingestion for the typed evidence/audit records and operational monitoring.
 9. Test in shadow/paper mode before separately reviewing any live-execution capability.
 
 ## Architecture rule

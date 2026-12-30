@@ -5,12 +5,13 @@
 - [x] Strict contracts, deterministic risk gate, market-data quality/provenance, dated open-interest checks.
 - [x] Read-only Alpaca and allowlisted Massive MCP adapters.
 - [x] Idempotent SQLite decision journal and disabled execution defaults.
+- [x] Typed research evidence records and append-only SQLite evidence retrieval.
 - [x] Persistent project state and collaboration handoff documents.
 - [ ] Diagnose the Alpaca test-runner hang and complete all 57 orchestrator tests.
 
 ## Research and memory
 
-- [ ] Add typed evidence-backed research artifacts and specialized market-research agents.
+- [ ] Add specialized market-research agents that emit the typed evidence records.
 - [ ] Add read-only MCP integrations with allowlists, timeouts, provenance, and redaction.
 - [ ] Design Obsidian note schemas and event-driven ingestion without secrets.
 

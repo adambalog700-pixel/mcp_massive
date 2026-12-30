@@ -10,10 +10,19 @@ from pathlib import Path
 from typing import Any
 
 from .models import PortfolioSnapshot, RiskDecision, StrategyProposal
+from .research import ResearchEvidence
 
 
 class IdempotencyConflict(RuntimeError):
     """Raised when an idempotency key is reused for different order details."""
+
+
+class DuplicateEvidence(RuntimeError):
+    """Raised when a distinct evidence ID repeats an existing evidence payload."""
+
+
+class EvidenceConflict(RuntimeError):
+    """Raised when an evidence ID is reused for different content."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +163,117 @@ class OrderIntentRepository:
             ).fetchone()
         return self._to_record(row) if row is not None else None
 
+    def _initialize_evidence(self, connection: sqlite3.Connection) -> None:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS research_evidence (
+                evidence_id TEXT PRIMARY KEY,
+                content_hash TEXT NOT NULL UNIQUE,
+                payload_json TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                source_id TEXT NOT NULL,
+                underlying TEXT NOT NULL,
+                category TEXT NOT NULL,
+                observed_at TEXT,
+                retrieved_at TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_research_evidence_lookup "
+            "ON research_evidence(underlying, category, observed_at, retrieved_at)"
+        )
+
+    def append_evidence(self, evidence: ResearchEvidence) -> ResearchEvidence:
+        """Append evidence once; retries return the exact existing record."""
+        payload = evidence.as_dict()
+        payload_json = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        content_hash = evidence.content_hash()
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as connection:
+            self._initialize_evidence(connection)
+            connection.execute("BEGIN IMMEDIATE")
+            existing = connection.execute(
+                "SELECT * FROM research_evidence WHERE evidence_id = ?", (evidence.evidence_id,)
+            ).fetchone()
+            if existing is not None:
+                if existing["content_hash"] != content_hash:
+                    raise EvidenceConflict("evidence_id already exists with different content")
+                return ResearchEvidence.from_dict(json.loads(existing["payload_json"]))
+            duplicate = connection.execute(
+                "SELECT evidence_id FROM research_evidence WHERE content_hash = ?", (content_hash,)
+            ).fetchone()
+            if duplicate is not None:
+                raise DuplicateEvidence(
+                    f"evidence payload already exists as {duplicate['evidence_id']}"
+                )
+            connection.execute(
+                "INSERT INTO research_evidence "
+                "(evidence_id, content_hash, payload_json, provider, source_id, underlying, "
+                "category, observed_at, retrieved_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    evidence.evidence_id, content_hash, payload_json, evidence.provider,
+                    evidence.source_id, evidence.underlying, evidence.category,
+                    _timestamp_text(evidence.observed_at), _timestamp_text(evidence.retrieved_at), now,
+                ),
+            )
+        return evidence
+
+    def search_evidence(
+        self,
+        *,
+        underlying: str | None = None,
+        category: str | None = None,
+        tags: tuple[str, ...] = (),
+        source_id: str | None = None,
+        start_time: datetime | None = None,
+        end_time: datetime | None = None,
+        as_of: datetime | None = None,
+        fresh_only: bool = False,
+        limit: int = 100,
+    ) -> list[ResearchEvidence]:
+        """Deterministically retrieve provenance-aware evidence records."""
+        if not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        for value, name in ((start_time, "start_time"), (end_time, "end_time"), (as_of, "as_of")):
+            if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+                raise ValueError(f"{name} must be timezone-aware")
+        if start_time and end_time and start_time > end_time:
+            raise ValueError("start_time must be <= end_time")
+        if fresh_only and as_of is None:
+            as_of = datetime.now(timezone.utc)
+        clauses: list[str] = []
+        params: list[str | int] = []
+        for column, value in (("underlying", underlying), ("category", category), ("source_id", source_id)):
+            if value is not None:
+                clauses.append(f"{column} = ?")
+                params.append(value)
+        if start_time is not None:
+            clauses.append("observed_at IS NOT NULL AND observed_at >= ?")
+            params.append(_timestamp_text(start_time))
+        if end_time is not None:
+            clauses.append("observed_at IS NOT NULL AND observed_at <= ?")
+            params.append(_timestamp_text(end_time))
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        with self._connect() as connection:
+            self._initialize_evidence(connection)
+            rows = connection.execute(
+                "SELECT payload_json FROM research_evidence" + where +
+                " ORDER BY COALESCE(observed_at, retrieved_at) DESC, evidence_id ASC LIMIT ?",
+                (*params, limit),
+            ).fetchall()
+        requested_tags = set(tags)
+        records: list[ResearchEvidence] = []
+        for row in rows:
+            record = ResearchEvidence.from_dict(json.loads(row["payload_json"]))
+            if requested_tags and not requested_tags.issubset(record.tags):
+                continue
+            if fresh_only and not record.is_fresh(as_of=as_of):
+                continue
+            records.append(record)
+        return records
+
     def list_recent(self, account_id: str, limit: int = 50) -> list[OrderIntentRecord]:
         if limit < 1 or limit > 500:
             raise ValueError("limit must be between 1 and 500")
@@ -164,3 +284,11 @@ class OrderIntentRepository:
                 (account_id, limit),
             ).fetchall()
         return [self._to_record(row) for row in rows]
+
+
+def _timestamp_text(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("timestamp must be timezone-aware")
+    return value.astimezone(timezone.utc).isoformat()
