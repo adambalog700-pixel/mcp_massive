@@ -1,0 +1,25 @@
+"""Options-only orchestration foundation. Live execution is intentionally absent."""
+
+from .models import (
+    ContractType,
+    OptionContract,
+    PortfolioSnapshot,
+    ProposalAction,
+    RiskDecision,
+    RiskPolicy,
+    StrategyProposal,
+)
+from .risk import evaluate_proposal
+from .storage import OrderIntentRepository
+
+__all__ = [
+    "ContractType",
+    "OptionContract",
+    "PortfolioSnapshot",
+    "ProposalAction",
+    "RiskDecision",
+    "RiskPolicy",
+    "StrategyProposal",
+    "evaluate_proposal",
+    "OrderIntentRepository",
+]
