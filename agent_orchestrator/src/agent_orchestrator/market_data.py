@@ -116,8 +116,15 @@ class NormalizedMarketDataBatch:
         return bool(self.quotes) and self.open_interest_coverage_count == len(self.quotes)
 
     @property
+    def is_consolidated_nbbo(self) -> bool:
+        """True only when every returned quote is from consolidated NBBO."""
+        return bool(self.quotes) and all(
+            quote.is_consolidated_nbbo for quote in self.quotes
+        )
+
+    @property
     def execution_eligible(self) -> bool:
-        """Require both quality and consolidated NBBO provenance."""
+        """Require quote quality and consolidated NBBO provenance."""
 
         return (
             self.quality_passed

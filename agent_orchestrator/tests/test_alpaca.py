@@ -144,6 +144,8 @@ def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_e
                             "expiration_date": "2027-01-22",
                             "status": "active",
                             "tradable": True,
+                            "open_interest": "1200",
+                            "open_interest_date": "2026-12-29",
                         },
                         {
                             "symbol": "SPY270122P00700000",
@@ -152,6 +154,8 @@ def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_e
                             "expiration_date": "2027-01-22",
                             "status": "active",
                             "tradable": True,
+                            "open_interest": "1200",
+                            "open_interest_date": "2026-12-29",
                         },
                         {
                             "symbol": "SPY261230C00700000",
