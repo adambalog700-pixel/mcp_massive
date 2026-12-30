@@ -5,14 +5,15 @@ From agent_orchestrator:
 
 Uses the IEX stock quote only to select a near-the-money contract window,
 then requests exact option symbols on Alpaca's free indicative feed.
-No Trading API order endpoints are called.
+Normalizes the response and reports quote-quality issues. No Trading API
+order endpoints are called.
 """
 
 from __future__ import annotations
 
 import asyncio
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -26,6 +27,10 @@ from agent_orchestrator.alpaca import (  # noqa: E402
     AlpacaIndicativeOptionsClient,
     AlpacaMarketDataConfigurationError,
     AlpacaMarketDataError,
+)
+from agent_orchestrator.market_data import (  # noqa: E402
+    MarketDataQualityPolicy,
+    normalize_alpaca_snapshot,
 )
 
 
@@ -45,41 +50,56 @@ async def main() -> int:
         print(f"DATA ACCESS ERROR: {exc}")
         return 3
 
-    contracts_by_symbol = {
-        contract.symbol: contract for contract in result.contracts
-    }
     today = datetime.now(ZoneInfo("America/New_York")).date()
+    normalized = normalize_alpaca_snapshot(
+        result,
+        policy=MarketDataQualityPolicy(),
+        now=datetime.now(timezone.utc),
+    )
 
     print("ALPACA MARKET-DATA CONNECTION: SUCCESS")
     print(f"Underlying: {result.underlying}")
-    print(f"Underlying reference feed: IEX")
+    print("Underlying reference feed: IEX")
     print(f"Underlying IEX midpoint: {result.underlying_midpoint}")
     print(f"Underlying quote time: {result.underlying_quote_timestamp}")
     print(f"Options feed: {result.feed}")
     print(f"Selected contracts: {len(result.contracts)}")
     print(f"Option snapshots returned: {len(result.quotes)}")
+    print(f"Normalized quotes: {len(normalized.quotes)}")
+    print(
+        "Quotes passing quality checks: "
+        f"{normalized.quote_quality_passed_count}/{len(normalized.quotes)}"
+    )
+    print(f"Batch quality passed: {normalized.quality_passed}")
+    print(f"Missing snapshots: {normalized.missing_snapshot_symbols}")
+    print(f"Unmatched snapshots: {normalized.unmatched_snapshot_symbols}")
     print(f"Observed at (UTC): {result.observed_at.isoformat()}")
     print(f"Consolidated OPRA NBBO: {result.is_consolidated_nbbo}")
-    print(f"Execution eligible: {result.execution_eligible}")
+    print(f"Execution eligible: {normalized.execution_eligible}")
     if result.request_id:
         print(f"Request ID: {result.request_id}")
 
     print("\nSelected near-the-money contracts (14–45 calendar DTE):")
-    for quote in result.quotes:
-        contract = contracts_by_symbol.get(quote.contract_symbol)
-        if contract is None:
-            continue
-        dte = (contract.expiration_date - today).days
+    for quote in normalized.quotes:
+        dte = (quote.expiration_date - today).days
+        spread = (
+            f"{quote.spread_fraction:.2%}"
+            if quote.spread_fraction is not None
+            else "unavailable"
+        )
+        quality = "PASS" if quote.quote_quality_passed else "BLOCKED"
+        issues = ",".join(quote.quality_issues) if quote.quality_issues else "none"
         print(
-            f"{quote.contract_symbol} | {contract.option_type.upper()} "
-            f"| strike={contract.strike_price} "
-            f"| expiration={contract.expiration_date} | DTE={dte} "
+            f"{quote.symbol} | {quote.option_type.upper()} "
+            f"| strike={quote.strike} "
+            f"| expiration={quote.expiration_date} | DTE={dte} "
             f"| bid={quote.bid} x {quote.bid_size} "
             f"| ask={quote.ask} x {quote.ask_size} "
-            f"| quote_time={quote.quote_timestamp}"
+            f"| spread={spread} | quality={quality} "
+            f"| issues={issues} | quote_time={quote.quote_timestamp}"
         )
 
-    if not result.quotes:
+    if not normalized.quotes:
         print("No option snapshots were returned for the selected contracts.")
         return 4
     return 0
