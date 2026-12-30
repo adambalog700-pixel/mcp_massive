@@ -62,13 +62,13 @@ Risk limits are supplied explicitly to RiskPolicy; no strategy or policy default
 
 1. Set the orchestrator service's MASSIVE_MCP_AUTH_TOKEN to the existing Render service's MCP_AUTH_TOKEN using Render secret configuration; never copy the value into GitHub or Obsidian.
 2. Run the read-only Alpaca Basic indicative-options smoke test locally using the paper-account API keys; follow [ALPACA_INTEGRATION_SPEC.md](ALPACA_INTEGRATION_SPEC.md).
-3. Add the read-only Alpaca Basic adapter and data-quality labels; reject indicative/IEX-only data for live execution.
+3. Add and verify the read-only Alpaca Basic adapter and normalized quote-quality labels; reject indicative/IEX-only data for live execution.
 4. Validate open-interest coverage and reference-date freshness from contract metadata before wiring the data into strategy liquidity filters.
-4. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
-5. Add durable Postgres persistence and explicit broker account/position reconciliation.
-6. Implement a single Robinhood adapter only after current account permissions and order semantics are verified. Keep approval/paper gates in place.
-7. Add event-driven Obsidian ingestion and operational monitoring.
-8. Test in shadow/paper mode before separately reviewing any live-execution capability.
+5. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
+6. Add durable Postgres persistence and explicit broker account/position reconciliation.
+7. Implement a single Robinhood adapter only after current account permissions and order semantics are verified. Keep approval/paper gates in place.
+8. Add event-driven Obsidian ingestion and operational monitoring.
+9. Test in shadow/paper mode before separately reviewing any live-execution capability.
 
 ## Architecture rule
 
