@@ -13,6 +13,7 @@ from .risk import evaluate_proposal
 from .storage import OrderIntentRepository
 from .massive import MassiveMCPAdapter, MassiveMCPSettings
 from .research import EvidenceType, ResearchEvidence
+from .research_agents import ResearchAgent, ResearchRequest, validate_evidence_batch
 from .storage import DuplicateEvidence, EvidenceConflict
 
 __all__ = [
@@ -31,4 +32,7 @@ __all__ = [
     "ResearchEvidence",
     "DuplicateEvidence",
     "EvidenceConflict",
+    "ResearchAgent",
+    "ResearchRequest",
+    "validate_evidence_batch",
 ]

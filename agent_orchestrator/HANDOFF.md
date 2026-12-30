@@ -13,7 +13,7 @@ Last updated: 2026-12-30 (America/Chicago)
 ## Repository structure
 
 - `agent_orchestrator/`: independent options orchestrator foundation.
-- `agent_orchestrator/src/agent_orchestrator/`: contracts, cycle, risk, liquidity, market-data normalization, typed research evidence, Alpaca read-only adapter, Massive read-only MCP adapter, settings, and SQLite storage.
+- `agent_orchestrator/src/agent_orchestrator/`: contracts, cycle, risk, liquidity, market-data normalization, typed research evidence, research-agent boundary, Alpaca read-only adapter, Massive read-only MCP adapter, settings, and SQLite storage.
 - `agent_orchestrator/tests/`: orchestrator unit tests.
 - Root `src/mcp_massive/` and root `tests/`: existing Massive MCP project; not part of NQ Trader and not to be coupled to the options product.
 - `agent_orchestrator/README.md`, `ALPACA_INTEGRATION_SPEC.md`, `DATA_ENTITLEMENTS.md`, `DATA_SOURCE_MATRIX.md`: current product/data documentation.
@@ -26,6 +26,7 @@ Last updated: 2026-12-30 (America/Chicago)
 - Added this handoff and the resumable project-state document.
 - Implemented `ResearchEvidence` with explicit evidence type, provenance, timestamps, market identity, category/tags, finding, confidence/uncertainty, support/contradiction links, freshness TTL, agent version, and downstream links.
 - Extended SQLite storage with append-only evidence persistence, idempotent retries, duplicate/conflict detection, and deterministic filtered retrieval.
+- Added a bounded `ResearchAgent`/`ResearchRequest` interface and evidence-batch validation with no execution authority.
 
 ## Files changed in this task
 
@@ -44,14 +45,15 @@ No source code, credentials, environment files, broker settings, production conf
 - Targeted verification: `agent_orchestrator/.venv/Scripts/python.exe -m pytest -q agent_orchestrator/tests/test_risk.py agent_orchestrator/tests/test_liquidity.py agent_orchestrator/tests/test_storage.py agent_orchestrator/tests/test_settings.py`.
 - Git history inspection for `agent_orchestrator` risk-gate commits and `rg` checks for enforced controls.
 - `agent_orchestrator/.venv/Scripts/python.exe -m pytest -q tests/test_research.py`.
+- `agent_orchestrator/.venv/Scripts/python.exe -m pytest -q tests/test_research.py tests/test_research_agents.py`.
 - `agent_orchestrator/.venv/Scripts/python.exe -m pytest -q --ignore=tests/test_alpaca.py`.
 - `agent_orchestrator/.venv/Scripts/python.exe -m pytest --collect-only -q` and `python -m compileall -q src`.
 
 ## Test results
 
-- Research evidence tests: **5 passed**.
-- Non-Alpaca regression: **53 passed**, one pytest cache warning about an existing cache path.
-- Full orchestrator: **62 collected**, stalls at `tests/test_alpaca.py::test_snapshot_requests_indicative_feed_and_parses_quotes` under Python 3.15.3 / pytest 9.2.0. A direct `asyncio.run(asyncio.sleep(0))` also hangs in `socket.py::_fallback_socketpair` while creating the Windows event loop. The single-case traceback shows the same failure before HTTPX/MockTransport work begins. Disabling plugin autoload and forcing the selector policy do not change the result.
+- Research evidence/agent tests: **8 passed**.
+- Non-Alpaca regression before the agent-interface addition: **53 passed**, one pytest cache warning about an existing cache path.
+- Full orchestrator after the agent-interface addition: **65 collected**; the known Alpaca test still stalls under Python 3.15.3 / pytest 9.2.0 before HTTPX/MockTransport work begins.
 - Root-level collection was not treated as the orchestrator suite; it failed due missing unrelated root-project dependencies in the orchestrator venv. No dependency installation was attempted.
 
 ## Architecture decisions
@@ -67,7 +69,7 @@ No source code, credentials, environment files, broker settings, production conf
 
 ## Unresolved issues
 
-1. Alpaca unit-test hang must be isolated and resolved in the existing venv.
+1. A supported Python 3.12–3.14 interpreter is unavailable; the full suite remains blocked by the Python 3.15.3 Windows asyncio hang.
 2. Orchestrator and root MCP project have separate dependency/test roots.
 3. Consolidated options entitlement and any live-execution data path are not verified.
 4. Robinhood read-only reconciliation and execution gateway do not yet exist.
@@ -80,4 +82,4 @@ No source code, credentials, environment files, broker settings, production conf
 
 ## Exact next task
 
-Run all 62 orchestrator tests under supported Python 3.12–3.14, then define the first specialized research-agent interface that emits typed evidence only. Do not touch `master`, Render, secrets, or broker orders.
+Run all 65 orchestrator tests under supported Python 3.12–3.14, then implement the first read-only specialized research agent using the new interface. Do not touch `master`, Render, secrets, or broker orders.

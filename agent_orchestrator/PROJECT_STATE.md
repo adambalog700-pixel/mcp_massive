@@ -27,18 +27,19 @@ Build a personal Autonomous AI Options Trading System, independent of NQ Trader,
 - SQLite journaling stores `BLOCKED` and `READY_FOR_PAPER_REVIEW` decisions with idempotency protection.
 - Typed research evidence records now distinguish historical facts, market observations, agent interpretations, and hypothetical projections. They retain provenance, uncertainty, support/contradiction links, freshness TTLs, agent identity/version, and proposal/decision/trade links.
 - SQLite now has append-only evidence persistence with content-hash duplicate detection, same-ID idempotent retries, conflicts, and deterministic underlying/category/tag/source/time/freshness retrieval.
+- `research_agents.py` now defines a bounded `ResearchRequest`/`ResearchAgent` interface and validates agent output scope and identity without exposing any execution authority.
 - Settings default to `EXECUTION_MODE=disabled`; live mode is rejected.
 - Robinhood execution, broker positions, strategy signals, LLM authority, Obsidian writes, and live trading are not implemented.
 
 ## Verification and current blockers
 
 - Targeted deterministic-core suite: **29 passed** using `agent_orchestrator/.venv`.
-- Non-Alpaca regression suite: **53 passed** using `agent_orchestrator/.venv`; this includes **5 new research-evidence tests**.
-- Full orchestrator collection: **62 tests collected**, but it stalls at `tests/test_alpaca.py::test_snapshot_requests_indicative_feed_and_parses_quotes` under existing Python 3.15.3 / pytest 9.2.0. A direct `asyncio.run(asyncio.sleep(0))` control test hangs identically, with traceback in Python's `socket.py::_fallback_socketpair` during Windows event-loop creation. Plugin autoload disabled and explicit selector policy produce the same result. This is an environment/runtime compatibility failure, not HTTPX or MockTransport.
+- Research evidence/agent tests: **8 passed** using `agent_orchestrator/.venv`.
+- Full orchestrator collection after the agent-interface addition: **65 tests collected**, but it stalls at `tests/test_alpaca.py::test_snapshot_requests_indicative_feed_and_parses_quotes` under existing Python 3.15.3 / pytest 9.2.0. A direct `asyncio.run(asyncio.sleep(0))` control test hangs identically, with traceback in Python's `socket.py::_fallback_socketpair` during Windows event-loop creation. Plugin autoload disabled and explicit selector policy produce the same result. This is an environment/runtime compatibility failure, not HTTPX or MockTransport.
 - Root-level pytest was an environment-layout mismatch because the orchestrator venv lacks the unrelated root MCP project's dependencies; no packages were installed.
 - Supported Python metadata is `>=3.12,<3.15`; Python 3.15 is excluded pending a runtime fix because asyncio cannot create an event loop in this Windows environment. `py -0p` is unavailable and no 3.12–3.14 interpreter was found.
 - Latest risk-gate history is present on the verified base: `f481a33 Document provenance and OI freshness risk enforcement`.
 
 ## Exact next task
 
-Run the full 62-test orchestrator suite under a supported Python 3.12–3.14 environment, then add the first specialized research-agent interface that emits `ResearchEvidence` without any execution authority. Do not install packages blindly or weaken read-only/fail-closed safety.
+Run the full 65-test orchestrator suite under a supported Python 3.12–3.14 environment, then implement the first read-only specialized research agent using `ResearchAgent`. Do not install packages blindly or weaken read-only/fail-closed safety.
