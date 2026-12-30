@@ -41,7 +41,7 @@ Run the read-only smoke test:
 
     python scripts/alpaca_options_smoke_test.py
 
-The test requests at most five SPY indicative option snapshots from `https://data.alpaca.markets`. It never calls the Trading API or submits an order. A successful response proves only that the indicative data endpoint is accessible; it does not provide consolidated OPRA NBBO or authorize live trading.
+The test reads an IEX SPY reference quote, discovers active SPY contracts through a read-only paper-API GET, then fetches at most six exact-symbol indicative option snapshots. It never calls an order endpoint or submits an order. This feed is not consolidated OPRA NBBO and cannot authorize live trading.
 
 Run automated tests:
 
