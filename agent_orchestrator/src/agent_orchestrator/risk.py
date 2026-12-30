@@ -47,8 +47,25 @@ def evaluate_proposal(
     dte = contract.days_to_expiration(current.date())
     if dte < policy.min_days_to_expiration:
         reasons.append("days to expiration is below policy minimum")
-    if contract.open_interest < policy.min_open_interest:
+    if not contract.quote_quality_passed:
+        reasons.append("option quote failed market-data quality checks")
+    if policy.require_consolidated_nbbo and not contract.is_consolidated_nbbo:
+        reasons.append("option quote is not consolidated OPRA NBBO")
+
+    if contract.open_interest is None:
+        reasons.append("open interest is missing")
+    elif contract.open_interest < policy.min_open_interest:
         reasons.append("open interest is below policy minimum")
+
+    if contract.open_interest_date is None:
+        reasons.append("open-interest reference date is missing")
+    else:
+        open_interest_age_days = (current.date() - contract.open_interest_date).days
+        if open_interest_age_days < 0:
+            reasons.append("open-interest reference date is in the future")
+        elif open_interest_age_days > policy.max_open_interest_age_days:
+            reasons.append("open-interest data is stale")
+
     if contract.spread_fraction > policy.max_spread_fraction:
         reasons.append("bid/ask spread exceeds policy maximum")
 
