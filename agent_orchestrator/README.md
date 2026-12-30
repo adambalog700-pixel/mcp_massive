@@ -11,6 +11,7 @@ This is a separate, non-deployed foundation for the options-only autonomous trad
 - Documented market-data source matrix covering Alpaca Basic indicative options/IEX equities for development, Databento OPRA/EQUS for future licensed data, Massive EOD/reference data, and Robinhood broker/account state.
 - Alpaca Basic read-only integration specification with explicit feed-quality labels and live-execution rejection.
 - Normalized options quote records with provider provenance, timestamp/price/spread/displayed-size checks, missing-snapshot reporting, and Alpaca contract open-interest metadata plus its reference date.
+- Separate research-stage liquidity screen that checks quote quality, minimum open interest, and open-interest reference-date age; the screen is not an execution authorization.
 - SQLite journal with idempotency-key protection. The journal records BLOCKED or READY_FOR_PAPER_REVIEW decisions.
 - Settings default to execution disabled. EXECUTION_MODE=live is rejected.
 - Unit tests for the risk gate, idempotency, persistence, disabled execution defaults, and read-only Alpaca data adapter.
@@ -42,7 +43,7 @@ Run the read-only smoke test:
 
     python scripts/alpaca_options_smoke_test.py
 
-The test reads an IEX SPY reference quote, discovers active SPY contracts and their available open-interest metadata through a read-only paper-API GET, fetches at most six exact-symbol indicative option snapshots, and runs quote-quality normalization. It reports quote age, price/spread/displayed-size issues, missing snapshots, and open-interest coverage/date. Open interest is dated contract metadata, not an intraday quote. The test never calls an order endpoint or submits an order. The indicative feed is not consolidated OPRA NBBO and cannot authorize live trading.
+The test reads an IEX SPY reference quote, discovers active SPY contracts and their available open-interest metadata through read-only paper-API GET requests, fetches at most six exact-symbol indicative option snapshots, and runs quote-quality normalization plus a separate research liquidity screen. The displayed liquidity screen uses an explicit provisional minimum open interest of 500 and maximum open-interest age of four calendar days; both values are configurable and require strategy-specific validation. Open interest is dated contract metadata, not an intraday quote. The test never calls an order endpoint or submits an order. The indicative feed is not consolidated OPRA NBBO and cannot authorize live trading.
 
 Run automated tests:
 

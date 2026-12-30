@@ -3,10 +3,9 @@
 From agent_orchestrator:
     python scripts/alpaca_options_smoke_test.py
 
-Uses the IEX stock quote only to select a near-the-money contract window,
-then requests exact option symbols on Alpaca's free indicative feed.
-Normalizes the response and reports quote-quality issues. No Trading API
-order endpoints are called.
+This reads IEX underlying reference data, contract metadata, and indicative
+option snapshots. It runs quote-quality normalization plus a separate
+research-stage liquidity screen. It never calls an order endpoint.
 """
 
 from __future__ import annotations
@@ -27,6 +26,10 @@ from agent_orchestrator.alpaca import (  # noqa: E402
     AlpacaIndicativeOptionsClient,
     AlpacaMarketDataConfigurationError,
     AlpacaMarketDataError,
+)
+from agent_orchestrator.liquidity import (  # noqa: E402
+    LiquidityPolicy,
+    evaluate_liquidity,
 )
 from agent_orchestrator.market_data import (  # noqa: E402
     MarketDataQualityPolicy,
@@ -56,6 +59,14 @@ async def main() -> int:
         policy=MarketDataQualityPolicy(),
         now=datetime.now(timezone.utc),
     )
+    # Provisional research filter: existing risk-policy OI floor, plus an
+    # explicit four-calendar-day age allowance for the typical OI publication lag.
+    liquidity_policy = LiquidityPolicy(
+        min_open_interest=500,
+        max_open_interest_age_days=4,
+    )
+    liquidity = evaluate_liquidity(normalized, liquidity_policy, as_of=today)
+    liquidity_by_symbol = {item.symbol: item for item in liquidity.decisions}
 
     print("ALPACA MARKET-DATA CONNECTION: SUCCESS")
     print(f"Underlying: {result.underlying}")
@@ -71,10 +82,24 @@ async def main() -> int:
         f"{normalized.quote_quality_passed_count}/{len(normalized.quotes)}"
     )
     print(f"Batch quality passed: {normalized.quality_passed}")
-    print(f"Open-interest metadata coverage: {normalized.open_interest_coverage_count}/{len(normalized.quotes)}")
+    print(
+        "Open-interest metadata coverage: "
+        f"{normalized.open_interest_coverage_count}/{len(normalized.quotes)}"
+    )
     print(f"Open-interest metadata complete: {normalized.open_interest_complete}")
     print(f"Missing snapshots: {normalized.missing_snapshot_symbols}")
     print(f"Unmatched snapshots: {normalized.unmatched_snapshot_symbols}")
+    print(
+        "Research liquidity screen: "
+        f"{liquidity.eligible_count}/{len(liquidity.decisions)} pass"
+    )
+    print(
+        "Liquidity policy: "
+        f"minimum OI={liquidity_policy.min_open_interest}, "
+        f"maximum OI age={liquidity_policy.max_open_interest_age_days} calendar days"
+    )
+    print(f"Liquidity batch complete: {liquidity.batch_complete}")
+    print(f"Liquidity screen passed: {liquidity.passed}")
     print(f"Observed at (UTC): {result.observed_at.isoformat()}")
     print(f"Consolidated OPRA NBBO: {result.is_consolidated_nbbo}")
     print(f"Execution eligible: {normalized.execution_eligible}")
@@ -91,6 +116,20 @@ async def main() -> int:
         )
         quality = "PASS" if quote.quote_quality_passed else "BLOCKED"
         issues = ",".join(quote.quality_issues) if quote.quality_issues else "none"
+        decision = liquidity_by_symbol.get(quote.symbol)
+        liquidity_label = (
+            "BLOCKED" if decision is None or not decision.eligible else "PASS"
+        )
+        liquidity_reasons = (
+            ",".join(decision.reasons)
+            if decision is not None and decision.reasons
+            else "none"
+        )
+        oi_age = (
+            str(decision.open_interest_age_days)
+            if decision is not None and decision.open_interest_age_days is not None
+            else "unknown"
+        )
         print(
             f"{quote.symbol} | {quote.option_type.upper()} "
             f"| strike={quote.strike} "
@@ -98,8 +137,10 @@ async def main() -> int:
             f"| bid={quote.bid} x {quote.bid_size} "
             f"| ask={quote.ask} x {quote.ask_size} "
             f"| spread={spread} | OI={quote.open_interest} "
-            f"| OI_date={quote.open_interest_date} | quality={quality} "
-            f"| issues={issues} | quote_time={quote.quote_timestamp}"
+            f"| OI_date={quote.open_interest_date} | OI_age={oi_age}d "
+            f"| quote_quality={quality} | liquidity={liquidity_label} "
+            f"| liquidity_reasons={liquidity_reasons} "
+            f"| quote_issues={issues} | quote_time={quote.quote_timestamp}"
         )
 
     if not normalized.quotes:
