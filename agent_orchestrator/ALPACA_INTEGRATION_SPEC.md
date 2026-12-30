@@ -45,6 +45,14 @@ Not suitable:
 6. The risk gate must reject any quote marked indicative or non-consolidated for live execution. It may be used in explicitly labeled development/shadow cycles.
 7. Keep Alpaca API credentials in environment secrets named `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`. Never commit them, store them in Obsidian, paste them into chat, print them in logs, or place them in GitHub.
 
+## Current account and authentication path
+
+The connected browser dashboard was inspected on 2026-12-30 and shows an active Paper Trading account. The page at `https://app.alpaca.markets/connect` is the Alpaca Connect app marketplace (Marketplace / Connected Apps / My Developed Apps), not the personal API-key setup page.
+
+For this private, single-user development project, do **not** register an Alpaca Connect OAuth app. OAuth app registration is intended for developers building an app/service that connects end users' Alpaca brokerage accounts and is subject to Alpaca's app registration/approval requirements. Use the paper account's own API key ID and secret for our server-side market-data calls instead.
+
+The Market Data getting-started guide directs users to the Alpaca dashboard's API Keys section and Generate New Keys. Generate keys while the Paper Trading account is selected. The paper key pair is different from live credentials. Use those credentials only for the paper account, and keep trading/order endpoints out of the Alpaca adapter.
+
 ## Account setup
 
 - Create/sign in to an Alpaca account at https://app.alpaca.markets/signup.
