@@ -37,13 +37,15 @@ Not suitable:
 
 ## Planned read-only implementation
 
-1. Use the Market Data REST API for a small smoke test of a single underlying (SPY), requesting the chain/snapshots with `feed=indicative` and a low response limit.
-2. Confirm returned contract symbols, quote timestamps, bid/ask values, sizes, and response feed source.
-3. Add a read-only adapter under `agent_orchestrator/src/agent_orchestrator/` that allows only market-data GET requests. Do not include Trading API order methods or generic write calls.
-4. Add a WebSocket consumer for the indicative options quote channel only after REST has passed; respect the 200-quote Basic limit and reconnect/backoff requirements.
-5. Normalize all timestamps to UTC and store provider/feed labels. A normalized quote must retain `provider=alpaca`, `feed=indicative`, `is_consolidated_nbbo=false`, and `execution_eligible=false`.
-6. The risk gate must reject any quote marked indicative or non-consolidated for live execution. It may be used in explicitly labeled development/shadow cycles.
-7. Keep Alpaca API credentials in environment secrets named `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`. Never commit them, store them in Obsidian, paste them into chat, print them in logs, or place them in GitHub.
+1. Read one latest SPY underlying quote from the Market Data API using `feed=iex`; use it only as a clearly labeled reference for selecting near-the-money strikes, not as consolidated NBBO.
+2. Use the read-only `GET /v2/options/contracts` endpoint on the paper API to discover active SPY contracts with a bounded 14–45 calendar-day expiration range and a narrow strike interval around the IEX midpoint. This is a contract-reference GET request, not an order endpoint.
+3. Select a small, balanced set of calls and puts around the underlying midpoint, then request exact contract symbols from `GET /v1beta1/options/snapshots?symbols=...&feed=indicative`.
+4. Confirm contract symbols, expiration dates, DTE, strikes, quote timestamps, bid/ask values, sizes, and response feed source. Do not use the first arbitrary contracts returned by a whole-chain snapshot as a strategy candidate set.
+5. Keep the adapter GET-only. Do not include order submit, replace, cancel, account mutation, or generic write methods.
+6. Add a WebSocket consumer for the indicative options quote channel only after REST has passed; respect the 200-quote Basic limit and reconnect/backoff requirements.
+7. Normalize all timestamps to UTC and store provider/feed labels. A normalized quote must retain `provider=alpaca`, `feed=indicative`, `is_consolidated_nbbo=false`, and `execution_eligible=false`.
+8. The risk gate must reject any quote marked indicative or non-consolidated for live execution. It may be used in explicitly labeled development/shadow cycles.
+9. Keep Alpaca API credentials in environment secrets named `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`. Never commit them, store them in Obsidian, paste them into chat, print them in logs, or place them in GitHub.
 
 ## Current account and authentication path
 
@@ -72,7 +74,10 @@ IBKR's current published OPRA price is $1.50/month for non-professional subscrib
 - Alpaca Market Data subscription plans: https://docs.alpaca.markets/us/v1.1/docs/about-market-data-api
 - Historical options data and source differences: https://docs.alpaca.markets/us/docs/historical-option-data
 - Real-time options WebSocket: https://docs.alpaca.markets/us/docs/real-time-option-data
+- Option-contract discovery endpoint: https://docs.alpaca.markets/us/v1.1/reference/get-options-contracts
 - Option-chain endpoint: https://docs.alpaca.markets/us/reference/optionchain
+- Exact-symbol options snapshots: https://docs.alpaca.markets/us/reference/optionsnapshots
+- Latest IEX stock quote: https://docs.alpaca.markets/us/reference/stocklatestquotes-1
 - Latest option quotes: https://docs.alpaca.markets/us/reference/optionlatestquotes
 - Alpaca paper trading and Paper Only account data limitation: https://docs.alpaca.markets/us/docs/paper-trading
 - Alpaca API key setup: https://docs.alpaca.markets/us/docs/getting-started-with-alpaca-market-data
