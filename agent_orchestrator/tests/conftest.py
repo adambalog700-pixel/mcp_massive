@@ -17,6 +17,8 @@ def policy():
         max_daily_loss_fraction=Decimal("0.03"),
         min_days_to_expiration=10,
         min_open_interest=500,
+        max_open_interest_age_days=5,
+        require_consolidated_nbbo=True,
         max_spread_fraction=Decimal("0.15"),
         max_quote_age_seconds=30,
         max_portfolio_snapshot_age_seconds=60,
@@ -36,6 +38,11 @@ def proposal():
         ask=Decimal("5.00"),
         quote_timestamp=now,
         open_interest=1500,
+        open_interest_date=now.date(),
+        provider="test-provider",
+        feed="consolidated-opra",
+        quote_quality_passed=True,
+        is_consolidated_nbbo=True,
     )
     return StrategyProposal(
         proposal_id="proposal-001",
