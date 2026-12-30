@@ -11,6 +11,7 @@ from .models import (
 )
 from .risk import evaluate_proposal
 from .storage import OrderIntentRepository
+from .massive import MassiveMCPAdapter, MassiveMCPSettings
 
 __all__ = [
     "ContractType",
@@ -22,4 +23,6 @@ __all__ = [
     "StrategyProposal",
     "evaluate_proposal",
     "OrderIntentRepository",
+    "MassiveMCPAdapter",
+    "MassiveMCPSettings",
 ]
