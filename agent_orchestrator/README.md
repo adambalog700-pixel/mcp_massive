@@ -12,6 +12,10 @@ This is a separate, non-deployed foundation for the options-only autonomous trad
 - Settings default to execution disabled. EXECUTION_MODE=live is rejected.
 - Unit tests for the risk gate, idempotency, persistence, and disabled execution defaults.
 
+## Data access blocker
+
+Render's current logs show HTTP 403 responses for an Options snapshot and two SPY endpoints under Stocks. Massive's entitlements are product-specific; see [DATA_ENTITLEMENTS.md](DATA_ENTITLEMENTS.md) for the endpoint mapping and safe verification checklist. No subscription or Render secret was changed.
+
 ## Deliberate non-capabilities
 
 This version does not connect to Robinhood, submit/cancel/replace orders, generate strategy signals, ingest broker positions, make LLM decisions, or write to Obsidian. There is no live broker adapter. READY_FOR_PAPER_REVIEW is not a broker authorization and must never be interpreted as permission to place an order.
@@ -36,7 +40,7 @@ Risk limits are supplied explicitly to RiskPolicy; no strategy or policy default
 ## Next integration milestones
 
 1. Set the orchestrator service's MASSIVE_MCP_AUTH_TOKEN to the existing Render service's MCP_AUTH_TOKEN using Render secret configuration; never copy the value into GitHub or Obsidian.
-2. Resolve and validate Massive entitlements for options snapshots, quotes, and required underlying data.
+2. Confirm Massive Options and Stocks product entitlements and test the necessary data feeds.
 3. Add normalized response models and a read-only data-quality layer on top of the Massive adapter.
 4. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
 5. Add durable Postgres persistence and explicit broker account/position reconciliation.
