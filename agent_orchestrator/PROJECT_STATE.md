@@ -7,7 +7,7 @@ Last verified: 2026-12-30 (America/Chicago)
 - Root: `C:/Users/adaml/Projects/Robinhood-Autonomous-Options`
 - Branch: `agent-orchestrator-foundation-v0.1`
 - Remote: `origin` → `https://github.com/adambalog700-pixel/mcp_massive.git`
-- Current documentation commit: `200a21c2a4f3d0fa69c2f55e0b533c88382b6439`
+- Current repository HEAD before this task: `ba01c2665658d6933a9fdc4d4a92c964312dd5e4`
 - Parent/base HEAD before documentation: `f481a3300b77eda98a1e998d27295ddea14cc432`
 - Local branch matched `origin/agent-orchestrator-foundation-v0.1`; no fast-forward was needed.
 - Worktree was clean before documentation edits. No `.env` contents or credentials were read or exposed.
@@ -31,10 +31,11 @@ Build a personal Autonomous AI Options Trading System, independent of NQ Trader,
 ## Verification and current blockers
 
 - Targeted deterministic-core suite: **29 passed** using `agent_orchestrator/.venv`.
-- Full orchestrator collection: **57 tests collected**, but it stalls at `tests/test_alpaca.py::test_snapshot_requests_indicative_feed_and_parses_quotes` under existing Python 3.15.3 / pytest 9.2.0; the run was stopped without changing dependencies or source.
+- Full orchestrator collection: **57 tests collected**, but it stalls at `tests/test_alpaca.py::test_snapshot_requests_indicative_feed_and_parses_quotes` under existing Python 3.15.3 / pytest 9.2.0. A direct `asyncio.run(asyncio.sleep(0))` control test hangs identically, with traceback in Python's `socket.py::_fallback_socketpair` during Windows event-loop creation. Plugin autoload disabled and explicit selector policy produce the same result. This is an environment/runtime compatibility failure, not HTTPX or MockTransport.
 - Root-level pytest was an environment-layout mismatch because the orchestrator venv lacks the unrelated root MCP project's dependencies; no packages were installed.
+- Supported Python metadata is now `>=3.12,<3.15`; Python 3.15 is excluded pending a runtime fix because asyncio cannot create an event loop in this Windows environment.
 - Latest risk-gate history is present on the verified base: `f481a33 Document provenance and OI freshness risk enforcement`.
 
 ## Exact next task
 
-Diagnose and fix the Alpaca test-runner hang with a bounded reproduction in the existing virtual environment, then run all 57 orchestrator tests to completion without weakening read-only or fail-closed safety. Update this file and `HANDOFF.md` with the result.
+Run the full 57-test orchestrator suite under a supported Python 3.12–3.14 environment, then update this file and `HANDOFF.md` with the completed result. Do not install packages blindly or weaken read-only/fail-closed safety.

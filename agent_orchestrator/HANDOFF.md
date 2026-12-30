@@ -5,7 +5,7 @@ Last updated: 2026-12-30 (America/Chicago)
 ## Branch and commit
 
 - Branch: `agent-orchestrator-foundation-v0.1`
-- Current commit: `200a21c2a4f3d0fa69c2f55e0b533c88382b6439`
+- Current repository HEAD before this task: `ba01c2665658d6933a9fdc4d4a92c964312dd5e4`
 - Parent/base commit before this documentation-only task: `f481a3300b77eda98a1e998d27295ddea14cc432`
 - Remote: `origin` → `https://github.com/adambalog700-pixel/mcp_massive.git`
 - This handoff is intended to be committed and pushed only to the development branch.
@@ -45,7 +45,7 @@ No source code, credentials, environment files, broker settings, production conf
 ## Test results
 
 - Targeted: **29 passed**, one pytest cache warning about an existing cache path.
-- Full orchestrator: **57 collected**, stalled at `tests/test_alpaca.py::test_snapshot_requests_indicative_feed_and_parses_quotes` under Python 3.15.3 / pytest 9.2.0 and was stopped.
+- Full orchestrator: **57 collected**, stalled at `tests/test_alpaca.py::test_snapshot_requests_indicative_feed_and_parses_quotes` under Python 3.15.3 / pytest 9.2.0 and was stopped. A direct `asyncio.run(asyncio.sleep(0))` also hangs in `socket.py::_fallback_socketpair` while creating the Windows event loop. The single-case traceback shows the same failure before HTTPX/MockTransport work begins. Disabling plugin autoload and forcing the selector policy do not change the result.
 - Root-level collection was not treated as the orchestrator suite; it failed due missing unrelated root-project dependencies in the orchestrator venv. No dependency installation was attempted.
 
 ## Architecture decisions
@@ -69,8 +69,8 @@ No source code, credentials, environment files, broker settings, production conf
 
 - User approval before any real financial transaction, account-permission change, external cost, paid infrastructure, production deployment, or live broker integration.
 - Separate explicit review before enabling any Robinhood order-write capability.
-- No approval is needed for the current local documentation-only commit/push to `agent-orchestrator-foundation-v0.1`.
+- No approval is needed for the current local compatibility-metadata/documentation commit/push to `agent-orchestrator-foundation-v0.1`.
 
 ## Exact next task
 
-Diagnose the Alpaca test hang with a bounded reproduction, make the smallest safe compatibility/test fix if required, run all 57 orchestrator tests to completion, and update both handoff documents with the verified result. Do not touch `master`, Render, secrets, or broker orders.
+Run all 57 orchestrator tests under supported Python 3.12–3.14, verify the remote/local commit match, and update both handoff documents. Do not touch `master`, Render, secrets, or broker orders.
