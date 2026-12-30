@@ -43,7 +43,7 @@ Run the read-only smoke test:
 
     python scripts/alpaca_options_smoke_test.py
 
-The test reads an IEX SPY reference quote, discovers active SPY contracts and their available open-interest metadata through read-only paper-API GET requests, fetches at most six exact-symbol indicative option snapshots, and runs quote-quality normalization plus a separate research liquidity screen. The displayed liquidity screen uses an explicit provisional minimum open interest of 500 and maximum open-interest age of four calendar days; both values are configurable and require strategy-specific validation. Open interest is dated contract metadata, not an intraday quote. The test never calls an order endpoint or submits an order. The indicative feed is not consolidated OPRA NBBO and cannot authorize live trading.
+The test reads an IEX SPY reference quote, discovers active SPY contracts and their available open-interest metadata through read-only paper-API GET requests, fetches at most six exact-symbol indicative option snapshots, and runs quote-quality normalization plus a separate research liquidity screen. The displayed liquidity screen uses an explicit provisional minimum open interest of 500 and maximum open-interest age of five calendar days; both values are configurable and require strategy-specific validation. Open interest is dated contract metadata, not an intraday quote. The test never calls an order endpoint or submits an order. The indicative feed is not consolidated OPRA NBBO and cannot authorize live trading.
 
 Run automated tests:
 
@@ -64,7 +64,7 @@ Risk limits are supplied explicitly to RiskPolicy; no strategy or policy default
 1. Set the orchestrator service's MASSIVE_MCP_AUTH_TOKEN to the existing Render service's MCP_AUTH_TOKEN using Render secret configuration; never copy the value into GitHub or Obsidian.
 2. Run the read-only Alpaca Basic indicative-options smoke test locally using the paper-account API keys; follow [ALPACA_INTEGRATION_SPEC.md](ALPACA_INTEGRATION_SPEC.md).
 3. Add and verify the read-only Alpaca Basic adapter and normalized quote-quality labels; reject indicative/IEX-only data for live execution.
-4. Validate open-interest coverage and reference-date freshness from contract metadata before wiring the data into strategy liquidity filters.
+4. Validate the research liquidity thresholds and OI-date freshness policy against the strategies and instruments the system will use.
 5. Add market/strategy analysis as a separate proposal-producing layer; no model may bypass evaluate_proposal.
 6. Add durable Postgres persistence and explicit broker account/position reconciliation.
 7. Implement a single Robinhood adapter only after current account permissions and order semantics are verified. Keep approval/paper gates in place.

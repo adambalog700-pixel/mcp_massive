@@ -60,10 +60,10 @@ async def main() -> int:
         now=datetime.now(timezone.utc),
     )
     # Provisional research filter: existing risk-policy OI floor, plus an
-    # explicit four-calendar-day age allowance for the typical OI publication lag.
+    # explicit five-calendar-day age allowance for the typical OI publication lag.
     liquidity_policy = LiquidityPolicy(
         min_open_interest=500,
-        max_open_interest_age_days=4,
+        max_open_interest_age_days=5,
     )
     liquidity = evaluate_liquidity(normalized, liquidity_policy, as_of=today)
     liquidity_by_symbol = {item.symbol: item for item in liquidity.decisions}

@@ -9,7 +9,6 @@ from agent_orchestrator.alpaca import (
 )
 from agent_orchestrator.liquidity import (
     LiquidityPolicy,
-    evaluate_contract_liquidity,
     evaluate_liquidity,
 )
 from agent_orchestrator.market_data import normalize_alpaca_snapshot
@@ -17,7 +16,7 @@ from agent_orchestrator.market_data import normalize_alpaca_snapshot
 
 AS_OF = date(2026, 12, 30)
 NOW = datetime(2026, 12, 30, 19, 0, tzinfo=timezone.utc)
-POLICY = LiquidityPolicy(min_open_interest=500, max_open_interest_age_days=4)
+POLICY = LiquidityPolicy(min_open_interest=500, max_open_interest_age_days=5)
 
 
 def make_batch(
@@ -68,7 +67,7 @@ def make_batch(
     )
 
 
-def test_two_day_old_open_interest_passes_four_calendar_day_policy():
+def test_two_day_old_open_interest_passes_five_calendar_day_policy():
     batch = make_batch()
     result = evaluate_liquidity(batch, POLICY, as_of=AS_OF)
 
@@ -128,14 +127,14 @@ def test_incomplete_snapshot_batch_cannot_pass_overall_screen():
 
 
 def test_open_interest_age_boundary_is_inclusive():
-    fresh = make_batch(open_interest_date=date(2026, 12, 26))
-    stale = make_batch(open_interest_date=date(2026, 12, 25))
+    fresh = make_batch(open_interest_date=date(2026, 12, 25))
+    stale = make_batch(open_interest_date=date(2026, 12, 24))
 
     fresh_decision = evaluate_liquidity(fresh, POLICY, as_of=AS_OF).decisions[0]
     stale_decision = evaluate_liquidity(stale, POLICY, as_of=AS_OF).decisions[0]
 
     assert fresh_decision.eligible is True
-    assert fresh_decision.open_interest_age_days == 4
+    assert fresh_decision.open_interest_age_days == 5
     assert "open_interest_stale" in stale_decision.reasons
 
 
