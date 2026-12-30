@@ -12,7 +12,7 @@ This is a separate, non-deployed foundation for the options-only autonomous trad
 - Alpaca Basic read-only integration specification with explicit feed-quality labels and live-execution rejection.
 - SQLite journal with idempotency-key protection. The journal records BLOCKED or READY_FOR_PAPER_REVIEW decisions.
 - Settings default to execution disabled. EXECUTION_MODE=live is rejected.
-- Unit tests for the risk gate, idempotency, persistence, and disabled execution defaults.
+- Unit tests for the risk gate, idempotency, persistence, disabled execution defaults, and read-only Alpaca data adapter.
 
 ## Data-source architecture
 
@@ -28,9 +28,23 @@ This version does not connect to Robinhood, submit/cancel/replace orders, genera
 
 ## Local setup
 
-    cd agent_orchestrator
-    python -m venv .venv
+Run the commands from the `agent_orchestrator` directory in PowerShell:
+
+    py -3 -m venv .venv
+    .\.venv\Scripts\Activate.ps1
     python -m pip install -e ".[dev]"
+    Copy-Item .env.example .env
+
+Open the new `.env` file in VS Code and fill in `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` using the PAPER account key pair. Never commit or share that file; `.env` is ignored by Git.
+
+Run the read-only smoke test:
+
+    python scripts/alpaca_options_smoke_test.py
+
+The test requests at most five SPY indicative option snapshots from `https://data.alpaca.markets`. It never calls the Trading API or submits an order. A successful response proves only that the indicative data endpoint is accessible; it does not provide consolidated OPRA NBBO or authorize live trading.
+
+Run automated tests:
+
     pytest -q
 
 ## Runtime safety defaults
