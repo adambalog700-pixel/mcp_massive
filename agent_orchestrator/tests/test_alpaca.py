@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-import json
+from decimal import Decimal
 
 import httpx
 import pytest
@@ -55,8 +55,8 @@ def test_snapshot_requests_indicative_feed_and_parses_quotes():
     assert result.underlying == "SPY"
     assert result.feed == "indicative"
     assert len(result.quotes) == 2
-    assert result.quotes[0].bid == 1.2
-    assert result.quotes[0].ask == 1.3
+    assert result.quotes[0].bid == Decimal("1.2")
+    assert result.quotes[0].ask == Decimal("1.3")
     assert result.quotes[0].bid_size == 4
     assert result.request_id == "test-request-id"
     assert result.is_consolidated_nbbo is False
