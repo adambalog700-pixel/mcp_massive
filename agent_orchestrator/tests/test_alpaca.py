@@ -83,3 +83,160 @@ def test_invalid_underlying_and_oversized_limit_rejected_before_request():
         asyncio.run(client.get_option_chain_snapshot("SPY?bad=1"))
     with pytest.raises(ValueError):
         asyncio.run(client.get_option_chain_snapshot("SPY", limit=21))
+
+def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_exact_symbols():
+    from datetime import date
+
+    request_paths = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        request_paths.append(request.url.path)
+        assert request.headers["APCA-API-KEY-ID"] == "paper-key"
+        assert request.headers["APCA-API-SECRET-KEY"] == "paper-secret"
+
+        if request.url.path == "/v2/stocks/SPY/quotes/latest":
+            assert request.url.params["feed"] == "iex"
+            return httpx.Response(
+                200,
+                json={
+                    "quote": {
+                        "bp": 699.9,
+                        "ap": 700.1,
+                        "t": "2026-12-30T15:00:00Z",
+                    }
+                },
+            )
+
+        if request.url.path == "/v2/options/contracts":
+            assert request.url.host == "paper-api.alpaca.markets"
+            assert request.url.params["underlying_symbols"] == "SPY"
+            assert request.url.params["status"] == "active"
+            assert request.url.params["expiration_date_gte"] == "2027-01-13"
+            assert request.url.params["expiration_date_lte"] == "2027-02-13"
+            assert request.url.params["strike_price_gte"] == "682.50"
+            assert request.url.params["strike_price_lte"] == "717.50"
+            return httpx.Response(
+                200,
+                json={
+                    "option_contracts": [
+                        {
+                            "symbol": "SPY270115C00700000",
+                            "type": "call",
+                            "strike_price": "700",
+                            "expiration_date": "2027-01-15",
+                            "status": "active",
+                            "tradable": True,
+                        },
+                        {
+                            "symbol": "SPY270115P00700000",
+                            "type": "put",
+                            "strike_price": "700",
+                            "expiration_date": "2027-01-15",
+                            "status": "active",
+                            "tradable": True,
+                        },
+                        {
+                            "symbol": "SPY270122C00700000",
+                            "type": "call",
+                            "strike_price": "700",
+                            "expiration_date": "2027-01-22",
+                            "status": "active",
+                            "tradable": True,
+                        },
+                        {
+                            "symbol": "SPY270122P00700000",
+                            "type": "put",
+                            "strike_price": "700",
+                            "expiration_date": "2027-01-22",
+                            "status": "active",
+                            "tradable": True,
+                        },
+                        {
+                            "symbol": "SPY261230C00700000",
+                            "type": "call",
+                            "strike_price": "700",
+                            "expiration_date": "2026-12-30",
+                            "status": "active",
+                            "tradable": True,
+                        },
+                    ]
+                },
+            )
+
+        if request.url.path == "/v1beta1/options/snapshots":
+            assert request.url.host == "data.alpaca.markets"
+            assert request.url.params["feed"] == "indicative"
+            requested = set(request.url.params["symbols"].split(","))
+            assert requested == {
+                "SPY270122C00700000",
+                "SPY270122P00700000",
+            }
+            return httpx.Response(
+                200,
+                headers={"X-Request-ID": "bounded-options-test"},
+                json={
+                    "snapshots": {
+                        "SPY270122C00700000": {
+                            "latestQuote": {
+                                "bp": 4.1, "ap": 4.3, "bs": 10, "as": 12,
+                                "t": "2026-12-30T15:00:02Z",
+                            }
+                        },
+                        "SPY270122P00700000": {
+                            "latestQuote": {
+                                "bp": 3.9, "ap": 4.1, "bs": 8, "as": 9,
+                                "t": "2026-12-30T15:00:02Z",
+                            }
+                        },
+                    }
+                },
+            )
+
+        raise AssertionError(f"Unexpected request: {request.url}")
+
+    client = AlpacaIndicativeOptionsClient(
+        settings(), transport=httpx.MockTransport(handler)
+    )
+    result = asyncio.run(
+        client.get_near_the_money_option_snapshots(
+            "SPY",
+            min_dte=14,
+            max_dte=45,
+            per_side=1,
+            as_of=date(2026, 12, 30),
+        )
+    )
+
+    assert request_paths == [
+        "/v2/stocks/SPY/quotes/latest",
+        "/v2/options/contracts",
+        "/v1beta1/options/snapshots",
+    ]
+    assert result.underlying_midpoint == Decimal("700.0")
+    assert result.feed == "indicative"
+    assert result.is_consolidated_nbbo is False
+    assert result.execution_eligible is False
+    assert {item.option_type for item in result.contracts} == {"call", "put"}
+    assert all(item.expiration_date == date(2027, 1, 22) for item in result.contracts)
+    assert len(result.quotes) == 2
+    assert result.request_id == "bounded-options-test"
+
+
+def test_near_the_money_scan_rejects_invalid_iex_quote():
+    from datetime import date
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"quote": {"bp": 0, "ap": 0, "t": "2026-12-30T15:00:00Z"}},
+        )
+
+    client = AlpacaIndicativeOptionsClient(
+        settings(), transport=httpx.MockTransport(handler)
+    )
+    with pytest.raises(AlpacaMarketDataError, match="missing, zero, or crossed"):
+        asyncio.run(
+            client.get_near_the_money_option_snapshots(
+                "SPY", as_of=date(2026, 12, 30)
+            )
+        )
