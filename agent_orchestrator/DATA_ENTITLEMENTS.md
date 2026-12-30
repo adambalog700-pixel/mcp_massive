@@ -47,10 +47,12 @@ These are the likely entitlement checks, not a definitive diagnosis, because the
 
 ## Safe verification steps
 
-1. Open https://massive.com/dashboard/products and inspect the subscribed product and tier for both **Options** and **Stocks**.
+1. Open https://massive.com/dashboard/subscriptions and inspect the subscribed product and tier for both **Options** and **Stocks**.
 2. Do not regenerate the API key just to change entitlements. Massive says product subscriptions attach to the account and apply to existing keys.
 3. In a controlled test, call one Options snapshot, one delayed SPY aggregate inside the Stocks tier's permitted timeframe, and one SPY last-trade request. Preserve each full error body (redacting any key) to distinguish product access from data-timeframe restrictions.
 4. Do not alter Render secrets or upgrade a paid plan until the exact required data fields and available subscription are confirmed.
+
+See [DATA_SOURCE_MATRIX.md](DATA_SOURCE_MATRIX.md) for the full source-of-truth mapping, including Databento OPRA and US equity data, Robinhood account state, and the NQ futures separation.
 
 ## Source references
 
