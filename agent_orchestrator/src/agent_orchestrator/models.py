@@ -37,7 +37,12 @@ class OptionContract:
     bid: Decimal
     ask: Decimal
     quote_timestamp: datetime
-    open_interest: int
+    open_interest: int | None
+    open_interest_date: date | None
+    provider: str
+    feed: str
+    quote_quality_passed: bool
+    is_consolidated_nbbo: bool
     contract_multiplier: int = 100
 
     def __post_init__(self) -> None:
@@ -47,8 +52,10 @@ class OptionContract:
             raise ValueError("Strike must be positive")
         if self.bid < 0 or self.ask <= 0 or self.ask < self.bid:
             raise ValueError("Quote must have non-negative bid and ask >= bid > 0")
-        if self.open_interest < 0:
+        if self.open_interest is not None and self.open_interest < 0:
             raise ValueError("Open interest cannot be negative")
+        if not self.provider.strip() or not self.feed.strip():
+            raise ValueError("Quote provider and feed are required")
         if self.contract_multiplier < 1:
             raise ValueError("contract_multiplier must be at least one")
         require_aware(self.quote_timestamp, "quote_timestamp")
@@ -127,6 +134,8 @@ class RiskPolicy:
     max_daily_loss_fraction: Decimal
     min_days_to_expiration: int
     min_open_interest: int
+    max_open_interest_age_days: int
+    require_consolidated_nbbo: bool
     max_spread_fraction: Decimal
     max_quote_age_seconds: int
     max_portfolio_snapshot_age_seconds: int
@@ -134,6 +143,8 @@ class RiskPolicy:
     def __post_init__(self) -> None:
         if self.max_new_openings_per_day < 1:
             raise ValueError("max_new_openings_per_day must be >= 1")
+        if not isinstance(self.require_consolidated_nbbo, bool):
+            raise ValueError("require_consolidated_nbbo must be a boolean")
         for name in (
             "max_trade_risk_fraction",
             "max_total_open_risk_fraction",
@@ -146,6 +157,7 @@ class RiskPolicy:
         for name in (
             "min_days_to_expiration",
             "min_open_interest",
+            "max_open_interest_age_days",
             "max_quote_age_seconds",
             "max_portfolio_snapshot_age_seconds",
         ):
