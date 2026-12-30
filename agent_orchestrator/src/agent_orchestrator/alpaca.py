@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
+from urllib.parse import quote as url_quote
 
 import httpx
 
@@ -162,7 +163,12 @@ class AlpacaIndicativeOptionsClient:
         }
 
     async def _get_json(
-        self, url: str, params: dict[str, str], *, purpose: str
+        self,
+        url: str,
+        params: dict[str, str],
+        *,
+        purpose: str,
+        not_found_is_empty: bool = False,
     ) -> tuple[dict[str, Any], str | None]:
         try:
             async with httpx.AsyncClient(
@@ -181,6 +187,8 @@ class AlpacaIndicativeOptionsClient:
                 f"Alpaca rejected {purpose} access (HTTP {response.status_code}). "
                 "Check the paper-account credentials and account entitlements."
             )
+        if response.status_code == 404 and not_found_is_empty:
+            return {}, response.headers.get("X-Request-ID")
         if response.status_code == 429:
             raise AlpacaMarketDataError(
                 f"Alpaca rate limit reached during {purpose} (HTTP 429); retry later."
@@ -336,6 +344,43 @@ class AlpacaIndicativeOptionsClient:
             )
         return tuple(contracts)
 
+    async def get_option_open_interest_metadata(
+        self, contract_symbol: str
+    ) -> tuple[int | None, date | None]:
+        """Retry missing open-interest metadata via Alpaca's single-contract GET."""
+        normalized = contract_symbol.strip().upper()
+        if not normalized or not re.fullmatch(r"[A-Z0-9]{6,24}", normalized):
+            raise ValueError("contract_symbol must be a valid option symbol")
+
+        payload, _request_id = await self._get_json(
+            f"{PAPER_API_BASE_URL}/v2/options/contracts/{url_quote(normalized, safe='')}",
+            {},
+            purpose="single-contract open-interest metadata lookup",
+            not_found_is_empty=True,
+        )
+        if not payload:
+            return None, None
+        if payload.get("symbol") != normalized:
+            raise AlpacaMarketDataError(
+                "Alpaca returned a different contract for the metadata lookup"
+            )
+
+        open_interest = _optional_int(
+            payload.get("open_interest"), "open interest"
+        )
+        raw_date = payload.get("open_interest_date")
+        if raw_date is None or str(raw_date).strip() == "":
+            open_interest_date = None
+        else:
+            try:
+                open_interest_date = date.fromisoformat(str(raw_date))
+            except ValueError as exc:
+                raise AlpacaMarketDataError(
+                    "Alpaca returned an invalid open-interest date"
+                ) from exc
+
+        return open_interest, open_interest_date
+
     async def get_selected_option_snapshots(
         self,
         underlying: str,
@@ -459,6 +504,28 @@ class AlpacaIndicativeOptionsClient:
             raise AlpacaMarketDataError(
                 "No active call/put contracts were found in the requested range"
             )
+
+        # The list endpoint may omit OI for individual contracts. Retry only
+        # those missing records through Alpaca's read-only single-contract GET.
+        enriched: list[AlpacaOptionContract] = []
+        for contract in selected:
+            if contract.open_interest is None or contract.open_interest_date is None:
+                open_interest, open_interest_date = (
+                    await self.get_option_open_interest_metadata(contract.symbol)
+                )
+                if open_interest is not None or open_interest_date is not None:
+                    contract = AlpacaOptionContract(
+                        symbol=contract.symbol,
+                        option_type=contract.option_type,
+                        expiration_date=contract.expiration_date,
+                        strike_price=contract.strike_price,
+                        tradable=contract.tradable,
+                        open_interest=open_interest,
+                        open_interest_date=open_interest_date,
+                    )
+            enriched.append(contract)
+        selected = enriched
+
         result = await self.get_selected_option_snapshots(
             underlying, tuple(selected)
         )

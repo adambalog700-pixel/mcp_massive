@@ -144,8 +144,6 @@ def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_e
                             "expiration_date": "2027-01-22",
                             "status": "active",
                             "tradable": True,
-                            "open_interest": "1200",
-                            "open_interest_date": "2026-12-29",
                         },
                         {
                             "symbol": "SPY270122P00700000",
@@ -166,6 +164,18 @@ def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_e
                             "tradable": True,
                         },
                     ]
+                },
+            )
+
+        if request.url.path == "/v2/options/contracts/SPY270122C00700000":
+            assert request.method == "GET"
+            assert request.url.host == "paper-api.alpaca.markets"
+            return httpx.Response(
+                200,
+                json={
+                    "symbol": "SPY270122C00700000",
+                    "open_interest": "1234",
+                    "open_interest_date": "2026-12-29",
                 },
             )
 
@@ -216,6 +226,7 @@ def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_e
     assert request_paths == [
         "/v2/stocks/SPY/quotes/latest",
         "/v2/options/contracts",
+        "/v2/options/contracts/SPY270122C00700000",
         "/v1beta1/options/snapshots",
     ]
     assert result.underlying_midpoint == Decimal("700.0")
@@ -224,7 +235,9 @@ def test_near_the_money_scan_uses_iex_reference_filters_contracts_and_requests_e
     assert result.execution_eligible is False
     assert {item.option_type for item in result.contracts} == {"call", "put"}
     assert all(item.expiration_date == date(2027, 1, 22) for item in result.contracts)
-    assert all(item.open_interest == 1200 for item in result.contracts)
+    oi_by_symbol = {item.symbol: item for item in result.contracts}
+    assert oi_by_symbol["SPY270122C00700000"].open_interest == 1234
+    assert oi_by_symbol["SPY270122P00700000"].open_interest == 1200
     assert all(item.open_interest_date == date(2026, 12, 29) for item in result.contracts)
     assert len(result.quotes) == 2
     assert result.request_id == "bounded-options-test"
@@ -248,3 +261,32 @@ def test_near_the_money_scan_rejects_invalid_iex_quote():
                 "SPY", as_of=date(2026, 12, 30)
             )
         )
+
+
+
+def test_single_contract_open_interest_lookup_returns_missing_as_unknown():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert request.url.path == "/v2/options/contracts/SPY270205C00729000"
+        return httpx.Response(200, json={"symbol": "SPY270205C00729000"})
+
+    client = AlpacaIndicativeOptionsClient(
+        settings(), transport=httpx.MockTransport(handler)
+    )
+    result = asyncio.run(
+        client.get_option_open_interest_metadata("SPY270205C00729000")
+    )
+    assert result == (None, None)
+
+
+def test_single_contract_open_interest_lookup_tolerates_contract_not_found():
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"message": "not found"})
+
+    client = AlpacaIndicativeOptionsClient(
+        settings(), transport=httpx.MockTransport(handler)
+    )
+    result = asyncio.run(
+        client.get_option_open_interest_metadata("SPY270205C00729000")
+    )
+    assert result == (None, None)
