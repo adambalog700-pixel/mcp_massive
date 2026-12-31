@@ -14,6 +14,7 @@ from .storage import OrderIntentRepository
 from .massive import MassiveMCPAdapter, MassiveMCPSettings
 from .research import EvidenceType, ResearchEvidence
 from .research_agents import ResearchAgent, ResearchRequest, validate_evidence_batch
+from .liquidity_agent import LiquidityEvidenceAgent
 from .storage import DuplicateEvidence, EvidenceConflict
 
 __all__ = [
@@ -35,4 +36,5 @@ __all__ = [
     "ResearchAgent",
     "ResearchRequest",
     "validate_evidence_batch",
+    "LiquidityEvidenceAgent",
 ]

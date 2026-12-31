@@ -14,6 +14,7 @@ Last updated: 2026-12-30 (America/Chicago)
 
 - `agent_orchestrator/`: independent options orchestrator foundation.
 - `agent_orchestrator/src/agent_orchestrator/`: contracts, cycle, risk, liquidity, market-data normalization, typed research evidence, research-agent boundary, Alpaca read-only adapter, Massive read-only MCP adapter, settings, and SQLite storage.
+- `agent_orchestrator/src/agent_orchestrator/liquidity_agent.py`: first concrete read-only agent over normalized options liquidity data.
 - `agent_orchestrator/tests/`: orchestrator unit tests.
 - Root `src/mcp_massive/` and root `tests/`: existing Massive MCP project; not part of NQ Trader and not to be coupled to the options product.
 - `agent_orchestrator/README.md`, `ALPACA_INTEGRATION_SPEC.md`, `DATA_ENTITLEMENTS.md`, `DATA_SOURCE_MATRIX.md`: current product/data documentation.
@@ -27,6 +28,7 @@ Last updated: 2026-12-30 (America/Chicago)
 - Implemented `ResearchEvidence` with explicit evidence type, provenance, timestamps, market identity, category/tags, finding, confidence/uncertainty, support/contradiction links, freshness TTL, agent version, and downstream links.
 - Extended SQLite storage with append-only evidence persistence, idempotent retries, duplicate/conflict detection, and deterministic filtered retrieval.
 - Added a bounded `ResearchAgent`/`ResearchRequest` interface and evidence-batch validation with no execution authority.
+- Added `LiquidityEvidenceAgent`, which converts normalized quotes and liquidity-screen results into non-executable evidence without network or broker side effects.
 
 ## Files changed in this task
 
@@ -52,8 +54,9 @@ No source code, credentials, environment files, broker settings, production conf
 ## Test results
 
 - Research evidence/agent tests: **8 passed**.
+- Research evidence/agent tests after the liquidity agent: **10 passed**.
 - Non-Alpaca regression before the agent-interface addition: **53 passed**, one pytest cache warning about an existing cache path.
-- Full orchestrator after the agent-interface addition: **65 collected**; the known Alpaca test still stalls under Python 3.15.3 / pytest 9.2.0 before HTTPX/MockTransport work begins.
+- Full orchestrator after the liquidity agent addition: **67 collected**; the known Alpaca test still stalls under Python 3.15.3 / pytest 9.2.0 before HTTPX/MockTransport work begins.
 - Root-level collection was not treated as the orchestrator suite; it failed due missing unrelated root-project dependencies in the orchestrator venv. No dependency installation was attempted.
 
 ## Architecture decisions
@@ -82,4 +85,4 @@ No source code, credentials, environment files, broker settings, production conf
 
 ## Exact next task
 
-Run all 65 orchestrator tests under supported Python 3.12–3.14, then implement the first read-only specialized research agent using the new interface. Do not touch `master`, Render, secrets, or broker orders.
+Run all 67 orchestrator tests under supported Python 3.12–3.14, then add the next read-only specialized agent for volatility or catalysts. Do not touch `master`, Render, secrets, or broker orders.

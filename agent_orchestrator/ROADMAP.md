@@ -7,12 +7,13 @@
 - [x] Idempotent SQLite decision journal and disabled execution defaults.
 - [x] Typed research evidence records and append-only SQLite evidence retrieval.
 - [x] Define a research-only agent interface that emits validated evidence batches.
+- [x] Implement the first read-only liquidity evidence agent over normalized market data.
 - [x] Persistent project state and collaboration handoff documents.
 - [ ] Diagnose the Alpaca test-runner hang and complete all 57 orchestrator tests.
 
 ## Research and memory
 
-- [ ] Implement specialized market-research agents backed by read-only provider adapters.
+- [ ] Add additional specialized agents for volatility, catalysts, and portfolio context.
 - [ ] Add read-only MCP integrations with allowlists, timeouts, provenance, and redaction.
 - [ ] Design Obsidian note schemas and event-driven ingestion without secrets.
 
