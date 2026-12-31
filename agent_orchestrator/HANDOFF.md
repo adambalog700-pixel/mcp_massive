@@ -29,6 +29,7 @@ Last updated: 2026-12-30 (America/Chicago)
 - Extended SQLite storage with append-only evidence persistence, idempotent retries, duplicate/conflict detection, and deterministic filtered retrieval.
 - Added a bounded `ResearchAgent`/`ResearchRequest` interface and evidence-batch validation with no execution authority.
 - Added `LiquidityEvidenceAgent`, which converts normalized quotes and liquidity-screen results into non-executable evidence without network or broker side effects.
+- Corrected evidence retrieval to apply tag/freshness filtering before `limit`; added regression coverage for newer nonmatching records.
 
 ## Files changed in this task
 
@@ -55,6 +56,7 @@ No source code, credentials, environment files, broker settings, production conf
 
 - Research evidence/agent tests: **8 passed**.
 - Research evidence/agent tests after the liquidity agent: **10 passed**.
+- Evidence/storage/agent regression after the retrieval fix: **13 passed**.
 - Non-Alpaca regression before the agent-interface addition: **53 passed**, one pytest cache warning about an existing cache path.
 - Full orchestrator after the liquidity agent addition: **67 collected**; the known Alpaca test still stalls under Python 3.15.3 / pytest 9.2.0 before HTTPX/MockTransport work begins.
 - Root-level collection was not treated as the orchestrator suite; it failed due missing unrelated root-project dependencies in the orchestrator venv. No dependency installation was attempted.

@@ -27,6 +27,7 @@ Build a personal Autonomous AI Options Trading System, independent of NQ Trader,
 - SQLite journaling stores `BLOCKED` and `READY_FOR_PAPER_REVIEW` decisions with idempotency protection.
 - Typed research evidence records now distinguish historical facts, market observations, agent interpretations, and hypothetical projections. They retain provenance, uncertainty, support/contradiction links, freshness TTLs, agent identity/version, and proposal/decision/trade links.
 - SQLite now has append-only evidence persistence with content-hash duplicate detection, same-ID idempotent retries, conflicts, and deterministic underlying/category/tag/source/time/freshness retrieval.
+- Evidence retrieval applies tag/freshness filters before the requested limit, preventing nonmatching newest records from suppressing valid results.
 - `research_agents.py` now defines a bounded `ResearchRequest`/`ResearchAgent` interface and validates agent output scope and identity without exposing any execution authority.
 - `liquidity_agent.py` implements a first concrete read-only agent that converts normalized quotes and the separate liquidity screen into non-executable evidence.
 - Settings default to `EXECUTION_MODE=disabled`; live mode is rejected.

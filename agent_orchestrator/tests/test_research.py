@@ -106,9 +106,15 @@ def test_evidence_search_filters_by_identity_tags_source_time_and_freshness(tmp_
         source_id="news-provider",
         observed_at=NOW - timedelta(days=2),
     )
+    newest_nonmatching = make_evidence(
+        "evidence-newest-nonmatching",
+        tags=("other",),
+        observed_at=NOW + timedelta(minutes=1),
+    )
     repository.append_evidence(fresh)
     repository.append_evidence(stale)
     repository.append_evidence(other)
+    repository.append_evidence(newest_nonmatching)
 
     results = repository.search_evidence(
         underlying="SPY",
@@ -118,6 +124,7 @@ def test_evidence_search_filters_by_identity_tags_source_time_and_freshness(tmp_
         start_time=NOW - timedelta(hours=1),
         as_of=NOW,
         fresh_only=True,
+        limit=1,
     )
 
     assert [item.evidence_id for item in results] == ["evidence-1"]

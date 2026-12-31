@@ -260,8 +260,8 @@ class OrderIntentRepository:
             self._initialize_evidence(connection)
             rows = connection.execute(
                 "SELECT payload_json FROM research_evidence" + where +
-                " ORDER BY COALESCE(observed_at, retrieved_at) DESC, evidence_id ASC LIMIT ?",
-                (*params, limit),
+                " ORDER BY COALESCE(observed_at, retrieved_at) DESC, evidence_id ASC",
+                params,
             ).fetchall()
         requested_tags = set(tags)
         records: list[ResearchEvidence] = []
@@ -272,6 +272,8 @@ class OrderIntentRepository:
             if fresh_only and not record.is_fresh(as_of=as_of):
                 continue
             records.append(record)
+            if len(records) >= limit:
+                break
         return records
 
     def list_recent(self, account_id: str, limit: int = 50) -> list[OrderIntentRecord]:
